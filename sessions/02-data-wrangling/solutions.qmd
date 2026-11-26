@@ -1,0 +1,184 @@
+---
+title: "Session 2: Solutions"
+subtitle: "Data manipulation"
+format:
+  html:
+    toc: true
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+library(here)
+library(janitor)
+```
+
+# Part 1: Import
+
+## 1. Read the file
+
+```{r}
+happy <- read_csv(here("data", "HappinessAlcoholConsumption.csv"))
+dim(happy)
+glimpse(happy)
+```
+
+`{r} dim(happy)[1]` rows and `{r} dim(happy)[2]` columns. One row is one country.
+
+# Part 2: Cleaning
+
+## 2. Column names
+
+```{r}
+happy <- clean_names(happy)
+names(happy)
+```
+
+All lower case, with `_` between words: `HappinessScore` is now `happiness_score`.
+
+## 3. A typo
+
+```{r}
+count(happy, hemisphere)
+n_typo <- sum(happy$hemisphere == "noth")
+happy <- mutate(happy, hemisphere = if_else(hemisphere == "noth", "north", hemisphere))
+count(happy, hemisphere)
+```
+
+"noth" is a typo for "north", in `{r} n_typo` countries. Without the fix they would be left out of every summary of the northern hemisphere. Always `count()` a categorical column before using it.
+
+## 4. Missing values
+
+```{r}
+sum(is.na(happy))
+```
+
+No missing values in this table.
+
+# Part 3: Manipulation
+
+## 5. Keep what we need
+
+```{r}
+happy <- select(happy, country, region, hemisphere, happiness_score,
+                beer_per_capita, spirit_per_capita, wine_per_capita)
+```
+
+## 6. A new column
+
+```{r}
+happy <- mutate(happy,
+                total_per_capita = beer_per_capita + spirit_per_capita + wine_per_capita)
+```
+
+## 7. Sort and filter
+
+```{r}
+top_drinkers <- happy |>
+  arrange(desc(total_per_capita)) |>
+  head(5)
+top_drinkers
+
+west <- happy |>
+  filter(region == "Western Europe") |>
+  arrange(desc(happiness_score))
+west
+```
+
+`{r} top_drinkers$country[1]` drinks the most, `{r} top_drinkers$total_per_capita[1]` servings per person per year. In Western Europe, `{r} west$country[1]` is the happiest.
+
+# Part 4: Summaries
+
+## 8. Describe the happiness score
+
+```{r}
+happy |>
+  summarise(
+    mean   = mean(happiness_score),
+    median = median(happiness_score),
+    p25    = quantile(happiness_score, 0.25),
+    p75    = quantile(happiness_score, 0.75),
+    min    = min(happiness_score),
+    max    = max(happiness_score),
+    sd     = sd(happiness_score)
+  )
+```
+
+The mean (`{r} round(mean(happy$happiness_score), 2)`) and the median (`{r} round(median(happy$happiness_score), 2)`) are almost the same: the scores are roughly symmetric.
+
+## 9. By region
+
+```{r}
+by_region <- happy |>
+  group_by(region) |>
+  summarise(n = n(), mean_happiness = mean(happiness_score)) |>
+  arrange(desc(mean_happiness))
+by_region
+```
+
+`{r} by_region$region[1]` is the happiest region, but with only `{r} by_region$n[1]` countries its mean is fragile.
+
+## 10. By hemisphere
+
+```{r}
+by_hemisphere <- happy |>
+  group_by(hemisphere) |>
+  summarise(median_total = median(total_per_capita)) |>
+  arrange(desc(median_total))
+by_hemisphere
+```
+
+The highest median is in the hemisphere labelled `{r} by_hemisphere$hemisphere[1]`: `{r} by_hemisphere$median_total[1]` servings per person per year.
+
+# Part 5: The report
+
+## 11. Tidy the document
+
+A heading per part: `## Import`, `## Cleaning`, `## Manipulation`, `## Summaries`, `## Results`. Chunks the reader does not need to see get `#| echo: false`, for example:
+
+````markdown
+```{{r}}
+#| echo: false
+happy <- clean_names(happy)
+```
+````
+
+## 12. Results with numbers
+
+What you write in `session2.qmd`:
+
+````markdown
+We have data on `{{r}} nrow(happy)` countries.
+The mean happiness score is `{{r}} round(mean(happy$happiness_score), 1)` out of 10.
+The happiest region is `{{r}} by_region$region[1]`, with a mean of `{{r}} round(by_region$mean_happiness[1], 1)` over only `{{r}} by_region$n[1]` countries.
+The country that drinks the most is `{{r}} top_drinkers$country[1]`: `{{r}} top_drinkers$total_per_capita[1]` servings per person per year.
+In total, `{{r}} n_typo` countries had the hemisphere typo "noth".
+````
+
+What the reader sees after rendering:
+
+> We have data on `{r} nrow(happy)` countries. The mean happiness score is `{r} round(mean(happy$happiness_score), 1)` out of 10. The happiest region is `{r} by_region$region[1]`, with a mean of `{r} round(by_region$mean_happiness[1], 1)` over only `{r} by_region$n[1]` countries. The country that drinks the most is `{r} top_drinkers$country[1]`: `{r} top_drinkers$total_per_capita[1]` servings per person per year. In total, `{r} n_typo` countries had the hemisphere typo "noth".
+
+## 13. Render, change, render again
+
+```{r}
+north <- filter(happy, hemisphere == "north")
+nrow(north)
+round(mean(north$happiness_score), 1)
+```
+
+With only the northern hemisphere, the first sentence would say `{r} nrow(north)` countries and a mean of `{r} round(mean(north$happiness_score), 1)`, with no number typed by hand. This is why reports are written with inline code.
+
+## Bonus: long format
+
+```{r}
+happy |>
+  pivot_longer(cols = c(beer_per_capita, spirit_per_capita, wine_per_capita),
+               names_to = "drink", values_to = "servings") |>
+  group_by(region, drink) |>
+  summarise(mean_servings = mean(servings)) |>
+  filter(drink == "wine_per_capita") |>
+  arrange(desc(mean_servings))
+```
+
+Western Europe and Australia and New Zealand drink the most wine, about 200 servings per person per year: more than twice North America.
