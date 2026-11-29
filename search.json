@@ -40,6 +40,118 @@
     ]
   },
   {
+    "objectID": "sessions/03-visualisation/exercises.html",
+    "href": "sessions/03-visualisation/exercises.html",
+    "title": "Session 3: Exercises",
+    "section": "",
+    "text": "Data (save into data/ in your project): trial.rds\nOne dataset today, in two phases. First you explore it in an R script (Parts 1 to 4). Then you move the best of it into a Quarto report (Part 5)."
+  },
+  {
+    "objectID": "sessions/03-visualisation/exercises.html#the-study",
+    "href": "sessions/03-visualisation/exercises.html#the-study",
+    "title": "Session 3: Exercises",
+    "section": "The study",
+    "text": "The study\nAn online trial (Woodworth et al., 2018): 295 adults, each randomly assigned to one of 4 exercises done at home for a week. Three were meant to raise happiness; the fourth, writing about early memories, is the control. A happiness and a depression questionnaire were filled in up to 6 times: before the week (occasion 0), after it (1), and 1 week, 1 month, 3 months and 6 months later (2 to 5).\ntrial.rds holds the data ready to use, one row per person and occasion:\n\n\n\n\n\n\n\nColumn\nMeaning\n\n\n\n\nid\nparticipant number\n\n\noccasion\n0 to 5, as above\n\n\nhappiness\nhappiness score, higher is happier\n\n\ndepression\ndepression score, higher is worse; 16 or more suggests possible depression\n\n\nintervention\nStrengths, Good things, Gratitude, Memories (control)\n\n\nsex, age, educ, income\nwho the participant is"
+  },
+  {
+    "objectID": "sessions/03-visualisation/exercises.html#setup-an-r-script",
+    "href": "sessions/03-visualisation/exercises.html#setup-an-r-script",
+    "title": "Session 3: Exercises",
+    "section": "Setup: an R script",
+    "text": "Setup: an R script\n\nOpen your course project. File &gt; New File &gt; R Script, save it as session3.R.\nPut these lines at the top and run them:\n\n\nlibrary(tidyverse)\nlibrary(here)\ntrial &lt;- read_rds(here(\"data\", \"trial.rds\"))\n\n\nAnswer Parts 1 to 4 in the script, one block of lines per step. Plots appear in the Plots pane."
+  },
+  {
+    "objectID": "sessions/03-visualisation/exercises.html#a-first-look",
+    "href": "sessions/03-visualisation/exercises.html#a-first-look",
+    "title": "Session 3: Exercises",
+    "section": "1. A first look",
+    "text": "1. A first look\n\nHow many rows and columns? Use dim(trial).\nHow many people at each occasion? count(trial, occasion). What happens over time?\nKeep the first occasion, before the week: base &lt;- filter(trial, occasion == 0). Now one row is one person. How many people?"
+  },
+  {
+    "objectID": "sessions/03-visualisation/exercises.html#the-groups",
+    "href": "sessions/03-visualisation/exercises.html#the-groups",
+    "title": "Session 3: Exercises",
+    "section": "2. The groups",
+    "text": "2. The groups\nA bar chart of intervention in base, with geom_bar(). Are the groups about the same size? Why?"
+  },
+  {
+    "objectID": "sessions/03-visualisation/exercises.html#depression-before-the-week",
+    "href": "sessions/03-visualisation/exercises.html#depression-before-the-week",
+    "title": "Session 3: Exercises",
+    "section": "3. Depression before the week",
+    "text": "3. Depression before the week\n\nA histogram of depression in base, with binwidth = 2, then 5, then 10. Which one shows the shape best?\nSymmetric or skewed?"
+  },
+  {
+    "objectID": "sessions/03-visualisation/exercises.html#mean-and-median",
+    "href": "sessions/03-visualisation/exercises.html#mean-and-median",
+    "title": "Session 3: Exercises",
+    "section": "4. Mean and median",
+    "text": "4. Mean and median\nThe mean and the median of depression in base. Which is larger, and why?"
+  },
+  {
+    "objectID": "sessions/03-visualisation/exercises.html#outliers",
+    "href": "sessions/03-visualisation/exercises.html#outliers",
+    "title": "Session 3: Exercises",
+    "section": "5. Outliers",
+    "text": "5. Outliers\nUse the boxplot rule from the slides on base$depression:\n\nCompute q1, q3 and iqr, then the upper limit, high &lt;- q3 + 1.5 * iqr.\nHow many people are above it? sum(base$depression &gt; high) counts them.\nShould we remove them?"
+  },
+  {
+    "objectID": "sessions/03-visualisation/exercises.html#possible-depression",
+    "href": "sessions/03-visualisation/exercises.html#possible-depression",
+    "title": "Session 3: Exercises",
+    "section": "6. Possible depression",
+    "text": "6. Possible depression\nHow many people score 16 or more? sum(base$depression &gt;= 16) counts them, and mean(base$depression &gt;= 16) gives the proportion."
+  },
+  {
+    "objectID": "sessions/03-visualisation/exercises.html#happiness-by-group",
+    "href": "sessions/03-visualisation/exercises.html#happiness-by-group",
+    "title": "Session 3: Exercises",
+    "section": "7. Happiness by group",
+    "text": "7. Happiness by group\nA boxplot of happiness for each intervention in base, with the points on top (geom_jitter(width = 0.1, alpha = 0.3)). Are the groups similar before the week? Should they be?"
+  },
+  {
+    "objectID": "sessions/03-visualisation/exercises.html#happiness-and-depression",
+    "href": "sessions/03-visualisation/exercises.html#happiness-and-depression",
+    "title": "Session 3: Exercises",
+    "section": "8. Happiness and depression",
+    "text": "8. Happiness and depression\n\nPlot happiness against depression in base, with a straight line (geom_smooth(method = \"lm\")). Describe what you see.\nTheir correlation, from -1 to 1: cor(base$happiness, base$depression).\nAdd facet_wrap(~sex). The same pattern for women and men?"
+  },
+  {
+    "objectID": "sessions/03-visualisation/exercises.html#happiness-over-the-months",
+    "href": "sessions/03-visualisation/exercises.html#happiness-over-the-months",
+    "title": "Session 3: Exercises",
+    "section": "9. Happiness over the months",
+    "text": "9. Happiness over the months\n\nThe mean happiness and the number of people for each intervention and occasion:\n\n\nmeans &lt;- trial |&gt;\n  group_by(intervention, occasion) |&gt;\n  summarise(mean_happiness = mean(happiness), n = n())\n\nR prints a message about grouping: it is not an error.\n\nPlot means: occasion on the x axis, mean_happiness on the y axis, colour = intervention, with geom_line() and geom_point(). Do the groups differ?\nLook at n: how many people are behind the last points? Who might they be?"
+  },
+  {
+    "objectID": "sessions/03-visualisation/exercises.html#a-new-document",
+    "href": "sessions/03-visualisation/exercises.html#a-new-document",
+    "title": "Session 3: Exercises",
+    "section": "10. A new document",
+    "text": "10. A new document\n\nFile &gt; New File &gt; Quarto Document, save it as session3-report.qmd, and replace the header with:\n---\ntitle: \"Happiness and depression in an online trial\"\nauthor: \"Your Name\"\nformat:\n  html:\n    embed-resources: true\nexecute:\n  message: false\n  warning: false\n---\n\nembed-resources: true makes a self-contained HTML: the figures are inside the file, so you can email session3-report.html on its own.\nexecute: applies to every chunk. message: false and warning: false hide R’s messages (such as the one from summarise()) and warnings (such as removed rows). To hide them in one chunk only, put #| message: false or #| warning: false at the top of that chunk.\n\nA first chunk with the library() lines, the read_rds() line and the base &lt;- ... line, copied from your script. Add #| echo: false to it.\nHeadings for the report: ## Data, ## Results."
+  },
+  {
+    "objectID": "sessions/03-visualisation/exercises.html#two-figures",
+    "href": "sessions/03-visualisation/exercises.html#two-figures",
+    "title": "Session 3: Exercises",
+    "section": "11. Two figures",
+    "text": "11. Two figures\n\nCopy two plots from your script into their own chunks: for example the histogram of exercise 3 and the plot of exercise 9.\nMake them readable: labs() with clear axis labels, and theme_minimal().\nGive each chunk a label, a caption and no code, as on the slides:\n\n```{r}\n#| label: fig-depression\n#| fig-cap: \"Depression scores before the week.\"\n#| echo: false\nggplot(base, aes(x = depression)) +\n  geom_histogram(binwidth = 5)\n```"
+  },
+  {
+    "objectID": "sessions/03-visualisation/exercises.html#results-with-numbers",
+    "href": "sessions/03-visualisation/exercises.html#results-with-numbers",
+    "title": "Session 3: Exercises",
+    "section": "12. Results with numbers",
+    "text": "12. Results with numbers\nUnder ## Results, 3 or 4 sentences. Every number comes from inline code, never typed by hand, and each figure is cited with @fig-.... For example:\nBefore the week, `{r} nrow(base)` people answered.\nTheir depression scores are right-skewed (@fig-depression):\nthe median is `{r} median(base$depression)`, the mean `{r} round(mean(base$depression), 1)`.\nIdeas: how many score 16 or more; the correlation between happiness and depression, with round(x, 2). Inline code needs the objects it uses: add the lines that compute them to the first chunk.\nRender, then read the report as a reader would."
+  },
+  {
+    "objectID": "sessions/03-visualisation/exercises.html#bonus-densities",
+    "href": "sessions/03-visualisation/exercises.html#bonus-densities",
+    "title": "Session 3: Exercises",
+    "section": "Bonus: densities",
+    "text": "Bonus: densities\nA density is a smooth histogram, scaled so that the area under the curve is 1: the area between two values is the proportion of people who score between them. In your script, plot depression in base with geom_density(alpha = 0.4) and fill = intervention. Are the groups similar before the week?"
+  },
+  {
     "objectID": "sessions/02-data-wrangling/slides.html#today",
     "href": "sessions/02-data-wrangling/slides.html#today",
     "title": "Data manipulation",
@@ -527,7 +639,7 @@
     "href": "index.html",
     "title": "Statistics for Neuroscience - Level A",
     "section": "",
-    "text": "#\nDate\nTime\nTopic\nSlides\nExercises\nSolutions\n\n\n\n\n1\nMon 23/11\n10:30–12:30\nIntroduction to R and Quarto\nSlides\nExercises\nSolutions\n\n\n2\nThu 26/11\n10:30–12:30\nData manipulation\nSlides\nExercises\nSolutions\n\n\n3\nMon 30/11\n10:30–12:30\nVisualisation and EDA\n\n\n\n\n\n4\nWed 02/12\n14:30–16:30\nProbability and sampling\n\n\n\n\n\n5\nThu 17/12\n10:30–12:30\nEstimation and confidence intervals\n\n\n\n\n\n6\nMon 21/12\n10:30–12:30\nHypothesis testing\n\n\n\n\n\n7\nWed 13/01\n14:30–17:30\nLinear models\n\n\n\n\n\n\n\nAcknowledgements\nBuilds on previous editions from Giovanni Saraceno (giovsaraceno/Statistics_for_Neuroscience) and Angela Andreella (angeella/PNC).",
+    "text": "#\nDate\nTime\nTopic\nSlides\nExercises\nSolutions\n\n\n\n\n1\nMon 23/11\n10:30–12:30\nIntroduction to R and Quarto\nSlides\nExercises\nSolutions\n\n\n2\nThu 26/11\n10:30–12:30\nData manipulation\nSlides\nExercises\nSolutions\n\n\n3\nMon 30/11\n10:30–12:30\nVisualisation and EDA\nSlides\nExercises\n\n\n\n4\nWed 02/12\n14:30–16:30\nProbability and sampling\n\n\n\n\n\n5\nThu 17/12\n10:30–12:30\nEstimation and confidence intervals\n\n\n\n\n\n6\nMon 21/12\n10:30–12:30\nHypothesis testing\n\n\n\n\n\n7\nWed 13/01\n14:30–17:30\nLinear models\n\n\n\n\n\n\n\nAcknowledgements\nBuilds on previous editions from Giovanni Saraceno (giovsaraceno/Statistics_for_Neuroscience) and Angela Andreella (angeella/PNC).",
     "crumbs": [
       "Schedule"
     ]
@@ -973,5 +1085,173 @@
     "title": "Session 2: Solutions",
     "section": "Bonus: long format",
     "text": "Bonus: long format\n\nhappy |&gt;\n  pivot_longer(cols = c(beer_per_capita, spirit_per_capita, wine_per_capita),\n               names_to = \"drink\", values_to = \"servings\") |&gt;\n  group_by(region, drink) |&gt;\n  summarise(mean_servings = mean(servings)) |&gt;\n  filter(drink == \"wine_per_capita\") |&gt;\n  arrange(desc(mean_servings))\n\n# A tibble: 9 × 3\n# Groups:   region [9]\n  region                          drink           mean_servings\n  &lt;chr&gt;                           &lt;chr&gt;                   &lt;dbl&gt;\n1 Western Europe                  wine_per_capita         198. \n2 Australia and New Zealand       wine_per_capita         194. \n3 North America                   wine_per_capita          92  \n4 Central and Eastern Europe      wine_per_capita          83.8\n5 Latin America and Caribbean     wine_per_capita          35.8\n6 Sub-Saharan Africa              wine_per_capita          12.2\n7 Middle East and Northern Africa wine_per_capita          10.4\n8 Eastern Asia                    wine_per_capita          10.2\n9 Southeastern Asia               wine_per_capita           3  \n\n\nWestern Europe and Australia and New Zealand drink the most wine, about 200 servings per person per year: more than twice North America."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#today",
+    "href": "sessions/03-visualisation/slides.html#today",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Today",
+    "text": "Today\nBefore any test or model, look at the data. Today:\n\nwhy plots matter;\nggplot2, one layer at a time;\nwhich plot for which variable;\noutliers and missing values;\nplots in a Quarto report."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#why-plots-i",
+    "href": "sessions/03-visualisation/slides.html#why-plots-i",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Why plots? (i)",
+    "text": "Why plots? (i)\nOne dataset\n\n\n# A tibble: 142 × 3\n  dataset     x     y\n  &lt;chr&gt;   &lt;dbl&gt; &lt;dbl&gt;\n1 away     32.3  61.4\n2 away     53.4  26.2\n3 away     63.9  30.8\n4 away     70.3  82.5\n5 away     34.1  45.7\n# ℹ 137 more rows"
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#why-plots-ii",
+    "href": "sessions/03-visualisation/slides.html#why-plots-ii",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Why plots? (ii)",
+    "text": "Why plots? (ii)\nThirteen datasets, from the datasauRus package. Same means, same sds, same correlation:\n\n\n\n\n\ndataset\nmean_x\nmean_y\nsd_x\nsd_y\ncor\n\n\n\n\naway\n54.3\n47.8\n16.8\n26.9\n-0.1\n\n\nbullseye\n54.3\n47.8\n16.8\n26.9\n-0.1\n\n\ncircle\n54.3\n47.8\n16.8\n26.9\n-0.1\n\n\ndino\n54.3\n47.8\n16.8\n26.9\n-0.1\n\n\ndots\n54.3\n47.8\n16.8\n26.9\n-0.1\n\n\nh_lines\n54.3\n47.8\n16.8\n26.9\n-0.1\n\n\nhigh_lines\n54.3\n47.8\n16.8\n26.9\n-0.1\n\n\nslant_down\n54.3\n47.8\n16.8\n26.9\n-0.1\n\n\nslant_up\n54.3\n47.8\n16.8\n26.9\n-0.1\n\n\nstar\n54.3\n47.8\n16.8\n26.9\n-0.1\n\n\nv_lines\n54.3\n47.8\n16.8\n26.9\n-0.1\n\n\nwide_lines\n54.3\n47.8\n16.8\n26.9\n-0.1\n\n\nx_shape\n54.3\n47.8\n16.8\n26.9\n-0.1"
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#why-plots-iii",
+    "href": "sessions/03-visualisation/slides.html#why-plots-iii",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Why plots? (iii)",
+    "text": "Why plots? (iii)"
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#bar-charts-hide-data",
+    "href": "sessions/03-visualisation/slides.html#bar-charts-hide-data",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Bar charts hide data",
+    "text": "Bar charts hide data\n\nSame bars, three very different groups. Numeric outcome: show the points."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#the-axes",
+    "href": "sessions/03-visualisation/slides.html#the-axes",
+    "title": "Visualisation and exploratory analysis",
+    "section": "The axes",
+    "text": "The axes\nggplot2 is part of the tidyverse. Every plot follows the same pattern:\n\nggplot(penguins, aes(x = flipper_len, y = body_mass))\n\n\nThe data and the axes, nothing drawn yet."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#points",
+    "href": "sessions/03-visualisation/slides.html#points",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Points",
+    "text": "Points\n\nggplot(penguins, aes(x = flipper_len, y = body_mass)) +\n  geom_point()\n\n\nR warns about removed rows: penguins with a missing value. Not an error."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#colour-by-group",
+    "href": "sessions/03-visualisation/slides.html#colour-by-group",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Colour by group",
+    "text": "Colour by group\n\nggplot(penguins, aes(x = flipper_len, y = body_mass)) +\n  geom_point(aes(colour = species))\n\n\nInside aes(), the colour comes from a column. Outside, it is fixed: geom_point(colour = \"red\")."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#labels",
+    "href": "sessions/03-visualisation/slides.html#labels",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Labels",
+    "text": "Labels\n\nggplot(penguins, aes(x = flipper_len, y = body_mass)) +\n  geom_point(aes(colour = species)) +\n  labs(x = \"Flipper length (mm)\", y = \"Body mass (g)\",\n       colour = \"Species\")"
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#a-theme",
+    "href": "sessions/03-visualisation/slides.html#a-theme",
+    "title": "Visualisation and exploratory analysis",
+    "section": "A theme",
+    "text": "A theme\n\nggplot(penguins, aes(x = flipper_len, y = body_mass)) +\n  geom_point(aes(colour = species)) +\n  labs(x = \"Flipper length (mm)\", y = \"Body mass (g)\",\n       colour = \"Species\") +\n  theme_minimal()\n\n\nTry theme_bw(), theme_classic()."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#which-summary-which-plot",
+    "href": "sessions/03-visualisation/slides.html#which-summary-which-plot",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Which summary, which plot?",
+    "text": "Which summary, which plot?\n\n\n\n\n\n\n\n\n\nType\nExample\nSummary\nPlot\n\n\n\n\nCategorical\nspecies, sex\ncounts, proportions\nbar chart\n\n\nOrdered categories\na 1-to-5 rating, education\ncounts, median\nbar chart\n\n\nNumeric, counts\nnumber of errors\nmean, median\nbar chart, histogram\n\n\nNumeric, continuous\nreaction time, body mass\nmean, sd, median, percentiles\nhistogram, boxplot\n\n\n\nMore ideas: data-to-viz.com."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#categorical-variables-geom_bar",
+    "href": "sessions/03-visualisation/slides.html#categorical-variables-geom_bar",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Categorical variables: geom_bar()",
+    "text": "Categorical variables: geom_bar()\n\nggplot(penguins, aes(x = species, fill = sex)) +\n  geom_bar(position = \"dodge\") +\n  labs(x = \"Species\", y = \"Count\", fill = \"Sex\")\n\n\ngeom_bar() counts the rows for you."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#one-numeric-variable-geom_histogram",
+    "href": "sessions/03-visualisation/slides.html#one-numeric-variable-geom_histogram",
+    "title": "Visualisation and exploratory analysis",
+    "section": "One numeric variable: geom_histogram()",
+    "text": "One numeric variable: geom_histogram()\n\nggplot(penguins, aes(x = flipper_len)) +\n  geom_histogram(binwidth = 5) +\n  labs(x = \"Flipper length (mm)\", y = \"Count\")\n\n\nbinwidth sets the width of each bar: try a few."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#fill-and-transparency",
+    "href": "sessions/03-visualisation/slides.html#fill-and-transparency",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Fill and transparency",
+    "text": "Fill and transparency\n\nggplot(penguins, aes(x = flipper_len)) +\n  geom_histogram(binwidth = 5, fill = \"coral3\", alpha = 0.6) +\n  labs(x = \"Flipper length (mm)\", y = \"Count\")\n\n\nFixed values, outside aes(): alpha goes from 0 (invisible) to 1 (solid)."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#fill-by-group",
+    "href": "sessions/03-visualisation/slides.html#fill-by-group",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Fill by group",
+    "text": "Fill by group\n\nggplot(penguins, aes(x = flipper_len, fill = species)) +\n  geom_histogram(binwidth = 5) +\n  labs(x = \"Flipper length (mm)\", y = \"Count\", fill = \"Species\")"
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#comparing-groups-geom_boxplot",
+    "href": "sessions/03-visualisation/slides.html#comparing-groups-geom_boxplot",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Comparing groups: geom_boxplot()",
+    "text": "Comparing groups: geom_boxplot()\n\nggplot(penguins, aes(x = species, y = body_mass)) +\n  geom_boxplot() +\n  labs(x = \"Species\", y = \"Body mass (g)\")\n\n\n\nMedian;\nIQR: 25th to the 75th percentiles;\nWhiskers: 1.5 IQR. Points further are possible outliers."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#show-the-points",
+    "href": "sessions/03-visualisation/slides.html#show-the-points",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Show the points",
+    "text": "Show the points\n\nggplot(penguins, aes(x = species, y = body_mass)) +\n  geom_boxplot() +\n  geom_jitter(width = 0.1, alpha = 0.3) +\n  labs(x = \"Species\", y = \"Body mass (g)\")\n\n\ngeom_jitter() adds the points, spread sideways so they do not overlap."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#two-numeric-variables-a-line",
+    "href": "sessions/03-visualisation/slides.html#two-numeric-variables-a-line",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Two numeric variables: a line",
+    "text": "Two numeric variables: a line\n\nggplot(penguins, aes(x = flipper_len, y = body_mass, colour = species)) +\n  geom_point(alpha = 0.6) +\n  geom_smooth(method = \"lm\", se = FALSE)\n\n\ngeom_smooth(method = \"lm\") adds a straight line, one per colour."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#one-panel-per-group-facet_wrap",
+    "href": "sessions/03-visualisation/slides.html#one-panel-per-group-facet_wrap",
+    "title": "Visualisation and exploratory analysis",
+    "section": "One panel per group: facet_wrap()",
+    "text": "One panel per group: facet_wrap()\n\nggplot(penguins, aes(x = flipper_len, y = body_mass, colour = species)) +\n  geom_point(alpha = 0.6) +\n  geom_smooth(method = \"lm\", se = FALSE) +\n  facet_wrap(~island)\n\n\nOne panel per island: easier to compare."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#outliers-1",
+    "href": "sessions/03-visualisation/slides.html#outliers-1",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Outliers",
+    "text": "Outliers\n\nAn error (a reaction time of 15 ms, a typo): fix it or set it to NA.\nA real extreme value: keep it, and check whether the conclusions depend on it.\n\nDecide the rule before looking at the results, and report it."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#the-boxplot-rule",
+    "href": "sessions/03-visualisation/slides.html#the-boxplot-rule",
+    "title": "Visualisation and exploratory analysis",
+    "section": "The boxplot rule",
+    "text": "The boxplot rule\nPossible outliers lie below \\(Q_1 - 1.5 \\times IQR\\) or above \\(Q_3 + 1.5 \\times IQR\\), where \\(IQR = Q_3 - Q_1\\).\n\nq1 &lt;- quantile(penguins$body_mass, 0.25, na.rm = TRUE)\nq3 &lt;- quantile(penguins$body_mass, 0.75, na.rm = TRUE)\niqr &lt;- q3 - q1\nq1 - 1.5 * iqr     # lower limit\n\n 25% \n1750 \n\nq3 + 1.5 * iqr     # upper limit\n\n 75% \n6550"
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#figures-in-quarto",
+    "href": "sessions/03-visualisation/slides.html#figures-in-quarto",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Figures in Quarto",
+    "text": "Figures in Quarto\n```{r}\n#| label: fig-mass\n#| fig-cap: \"Body mass of the three penguin species.\"\n#| echo: false\nggplot(penguins, aes(x = species, y = body_mass)) +\n  geom_boxplot()\n```\n\nGentoo penguins are the heaviest (@fig-mass).\n\nThe label must start with fig-.\n@fig-mass becomes “Figure 1”, a link to the figure."
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#summary-plots",
+    "href": "sessions/03-visualisation/slides.html#summary-plots",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Summary: plots",
+    "text": "Summary: plots\n\n\n\n\n\n\n\nTask\nFunction\n\n\n\n\nstart a plot\nggplot(data, aes(...))\n\n\npoints, lines\ngeom_point(), geom_line()\n\n\nbars of counts\ngeom_bar()\n\n\nhistogram, boxplot\ngeom_histogram(), geom_boxplot()\n\n\npoints spread sideways\ngeom_jitter()\n\n\nstraight line\ngeom_smooth(method = \"lm\")\n\n\none panel per group\nfacet_wrap(~group), facet_grid(group1~group2)\n\n\nlabels, look\nlabs(), theme(), theme_bw(), theme_minimal(), …\n\n\n\nggplot2 cheatsheet"
+  },
+  {
+    "objectID": "sessions/03-visualisation/slides.html#practice",
+    "href": "sessions/03-visualisation/slides.html#practice",
+    "title": "Visualisation and exploratory analysis",
+    "section": "Practice",
+    "text": "Practice\n\nConnect to https://giuseppealfonzetti.github.io/s4ns-A/\nClick on the “Exercises” link for today’s class."
   }
 ]
