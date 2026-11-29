@@ -1,0 +1,234 @@
+---
+title: "Session 3: Solutions"
+subtitle: "Visualisation and exploratory analysis"
+format:
+  html:
+    toc: true
+---
+
+## Setup: the script
+
+```{r}
+#| message: false
+library(tidyverse)
+library(here)
+trial <- read_rds(here("data", "trial.rds"))
+```
+
+# Part 1: The data
+
+## 1. A first look
+
+```{r}
+dim(trial)
+count(trial, occasion)
+base <- filter(trial, occasion == 0)
+nrow(base)
+```
+
+From `{r} sum(trial$occasion == 0)` people before the week to `{r} sum(trial$occasion == 5)` at 6 months: many people drop out. In `base`, one row is one person: `{r} nrow(base)` people.
+
+## 2. The groups
+
+```{r}
+ggplot(base, aes(x = intervention)) +
+  geom_bar()
+```
+
+About `{r} round(nrow(base) / 4)` people per group. People were assigned to the groups at random, so the groups come out about the same size.
+
+# Part 2: One variable
+
+## 3. Depression before the week
+
+```{r}
+ggplot(base, aes(x = depression)) + geom_histogram(binwidth = 2)
+ggplot(base, aes(x = depression)) + geom_histogram(binwidth = 5)
+ggplot(base, aes(x = depression)) + geom_histogram(binwidth = 10)
+```
+
+With 2 the bars are noisy, with 10 the shape is lost; 5 is a good compromise. The scores are **right-skewed**: most people score low, a few very high.
+
+## 4. Mean and median
+
+```{r}
+mean(base$depression)
+median(base$depression)
+```
+
+The mean (`{r} round(mean(base$depression), 1)`) is larger than the median (`{r} median(base$depression)`): the long tail of high scores pulls the mean up.
+
+## 5. Outliers
+
+```{r}
+q1 <- quantile(base$depression, 0.25)
+q3 <- quantile(base$depression, 0.75)
+iqr <- q3 - q1
+high <- q3 + 1.5 * iqr
+high
+sum(base$depression > high)
+```
+
+`{r} sum(base$depression > high)` people score above `{r} high`. They are not errors: the scale goes up to 60, and some people are very depressed. Keep them.
+
+## 6. Possible depression
+
+```{r}
+sum(base$depression >= 16)
+mean(base$depression >= 16)
+```
+
+`{r} sum(base$depression >= 16)` people, `{r} round(100 * mean(base$depression >= 16))`% of the sample, score 16 or more before the week.
+
+# Part 3: Groups and relations
+
+## 7. Happiness by group
+
+```{r}
+ggplot(base, aes(x = intervention, y = happiness)) +
+  geom_boxplot() +
+  geom_jitter(width = 0.1, alpha = 0.3)
+```
+
+The groups are similar before the week, and they should be: the groups were formed at random, before anyone did an exercise.
+
+## 8. Happiness and depression
+
+```{r}
+ggplot(base, aes(x = depression, y = happiness)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "lm")
+cor(base$happiness, base$depression)
+
+ggplot(base, aes(x = depression, y = happiness)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "lm") +
+  facet_wrap(~sex)
+```
+
+The more depressed, the less happy: a clear downward trend, correlation `{r} round(cor(base$happiness, base$depression), 2)`. The same pattern for women and men, but there are only `{r} sum(base$sex == "male")` men.
+
+# Part 4: Over time
+
+## 9. Happiness over the months
+
+```{r}
+means <- trial |>
+  group_by(intervention, occasion) |>
+  summarise(mean_happiness = mean(happiness), n = n())
+means
+
+ggplot(means, aes(x = occasion, y = mean_happiness, colour = intervention)) +
+  geom_line() +
+  geom_point()
+```
+
+Every group becomes happier over time, the control group too. But the last points rest on few people: `{r} sum(means$n[means$occasion == 5])` of `{r} nrow(base)` answered at 6 months. If those who stayed are the ones who felt better, the lines rise partly because of who is left.
+
+# Part 5: From script to report
+
+## 10. A new document
+
+What `session3-report.qmd` starts with:
+
+````markdown
+---
+title: "Happiness and depression in an online trial"
+author: "Your Name"
+format:
+  html:
+    embed-resources: true
+execute:
+  message: false
+  warning: false
+---
+
+```{{r}}
+#| echo: false
+library(tidyverse)
+library(here)
+trial <- read_rds(here("data", "trial.rds"))
+base <- filter(trial, occasion == 0)
+means <- trial |>
+  group_by(intervention, occasion) |>
+  summarise(mean_happiness = mean(happiness), n = n())
+```
+
+## Data
+
+## Results
+````
+
+## 11. Two figures
+
+````markdown
+```{{r}}
+#| label: fig-depression
+#| fig-cap: "Depression scores before the week."
+#| echo: false
+ggplot(base, aes(x = depression)) +
+  geom_histogram(binwidth = 5) +
+  labs(x = "Depression score", y = "Number of people") +
+  theme_minimal()
+```
+
+```{{r}}
+#| label: fig-time
+#| fig-cap: "Mean happiness in each group over time."
+#| echo: false
+ggplot(means, aes(x = occasion, y = mean_happiness, colour = intervention)) +
+  geom_line() +
+  geom_point() +
+  labs(x = "Occasion", y = "Mean happiness", colour = "Exercise") +
+  theme_minimal()
+```
+````
+
+How they look:
+
+```{r}
+#| label: fig-depression
+#| fig-cap: "Depression scores before the week."
+#| echo: false
+ggplot(base, aes(x = depression)) +
+  geom_histogram(binwidth = 5) +
+  labs(x = "Depression score", y = "Number of people") +
+  theme_minimal()
+```
+
+```{r}
+#| label: fig-time
+#| fig-cap: "Mean happiness in each group over time."
+#| echo: false
+ggplot(means, aes(x = occasion, y = mean_happiness, colour = intervention)) +
+  geom_line() +
+  geom_point() +
+  labs(x = "Occasion", y = "Mean happiness", colour = "Exercise") +
+  theme_minimal()
+```
+
+## 12. Results with numbers
+
+What you write:
+
+````markdown
+Before the week, `{{r}} nrow(base)` people answered.
+Their depression scores are right-skewed (@fig-depression):
+the median is `{{r}} median(base$depression)`, the mean `{{r}} round(mean(base$depression), 1)`.
+In total, `{{r}} sum(base$depression >= 16)` people scored 16 or more.
+Happiness and depression go in opposite directions, with a correlation of `{{r}} round(cor(base$happiness, base$depression), 2)`.
+All groups became happier over time (@fig-time), but only `{{r}} sum(means$n[means$occasion == 5])` people answered at 6 months.
+````
+
+What the reader sees:
+
+> Before the week, `{r} nrow(base)` people answered. Their depression scores are right-skewed (@fig-depression): the median is `{r} median(base$depression)`, the mean `{r} round(mean(base$depression), 1)`. In total, `{r} sum(base$depression >= 16)` people scored 16 or more. Happiness and depression go in opposite directions, with a correlation of `{r} round(cor(base$happiness, base$depression), 2)`. All groups became happier over time (@fig-time), but only `{r} sum(means$n[means$occasion == 5])` people answered at 6 months.
+
+## Bonus: densities
+
+```{r}
+ggplot(base, aes(x = depression, fill = intervention)) +
+  geom_density(alpha = 0.4)
+```
+
+The four curves overlap: before the week the groups are similar, as random assignment should make them. Each curve has area 1, so groups of different sizes can be compared directly.
