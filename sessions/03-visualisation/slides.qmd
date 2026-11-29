@@ -1,0 +1,348 @@
+---
+title: "Visualisation and exploratory analysis"
+subtitle: "Statistics for Neuroscience A, Session 3"
+author: Giuseppe Alfonzetti
+format:
+  revealjs:
+    slide-number: true
+    incremental: false
+    footer: "Session 3: Visualisation and exploratory analysis"
+    theme: ../../themes/slides_theme.scss
+    transition: convex
+    transition-speed: fast
+title-slide-attributes:
+    data-background-color: "#9B0014"
+    data-footer: " "
+embed-resources: true
+highlight-style: tango
+---
+
+```{r load}
+options(width = 70)
+library(tidyverse)
+library(here)
+penguins <- as_tibble(penguins)
+options(pillar.print_min = 5, pillar.print_max = 5)
+```
+
+## Today {style="font-size: 0.8em;"}
+
+Before any test or model, **look at the data**. Today:
+
+1. why plots matter;
+2. `ggplot2`, one layer at a time;
+3. which plot for which variable;
+4. outliers and missing values;
+5. plots in a Quarto report.
+
+# Why plot?s {background="#9B0014"}
+
+## Why plots? (i) {style="font-size: 0.8em;"}
+
+One dataset
+
+```{r}
+#| classes: small-table
+datasauRus::datasaurus_dozen |>
+  filter(dataset=="away")
+```
+
+
+## Why plots? (ii) {style="font-size: 0.8em;"}
+
+Thirteen datasets, from the `datasauRus` package. Same means, same sds, same correlation:
+
+```{r}
+#| classes: small-table
+datasauRus::datasaurus_dozen |>
+  group_by(dataset) |>
+  summarise(mean_x = mean(x), mean_y = mean(y), sd_x = sd(x), sd_y = sd(y),
+            cor = cor(x, y)) |>
+  knitr::kable(digits = 1)
+```
+
+## Why plots? (iii) {style="font-size: 0.8em;"}
+
+```{r}
+#| fig-height: 4.8
+ggplot(datasauRus::datasaurus_dozen, aes(x, y)) +
+  geom_point(size = 0.6) +
+  facet_wrap(~dataset, nrow = 3) +
+  theme_void() +
+  theme(strip.text = element_text(size = 11))
+```
+
+
+
+## Bar charts hide data {style="font-size: 0.8em;"}
+
+```{r}
+#| fig-height: 3.4
+set.seed(4)
+d <- tibble(
+  group = rep(c("normal", "outlier", "two clusters"), each = 20),
+  y = c(rnorm(20, 10, 2), c(rnorm(19, 9.4, 0.8), 21),
+        c(rnorm(10, 7, 0.6), rnorm(10, 13, 0.6)))
+) |>
+  group_by(group) |> mutate(y = (y - mean(y)) / sd(y) * 2 + 10) |> ungroup()
+p_bar <- ggplot(d, aes(group, y)) +
+  stat_summary(fun = mean, geom = "col", fill = "grey70") +
+  stat_summary(fun.data = mean_se, geom = "errorbar", width = 0.2) +
+  labs(title = "Mean and standard error", x = NULL) + theme_minimal()
+p_pts <- ggplot(d, aes(group, y)) +
+  geom_jitter(width = 0.1, alpha = 0.6) +
+  stat_summary(fun = mean, geom = "point", colour = "#9B0014", size = 4) +
+  labs(title = "The data", x = NULL) + theme_minimal()
+patchwork::wrap_plots(p_bar, p_pts)
+```
+
+Same bars, three very different groups. Numeric outcome: **show the points**.
+
+# ggplot2, one layer at a time {background="#9B0014"}
+
+## The axes {style="font-size: 0.8em;"}
+
+`ggplot2` is part of the tidyverse. Every plot follows the same pattern:
+
+```{r}
+#| echo: TRUE
+#| fig-height: 3.6
+ggplot(penguins, aes(x = flipper_len, y = body_mass))
+```
+
+The data and the axes, nothing drawn yet.
+
+## Points {style="font-size: 0.8em;"}
+
+```{r}
+#| echo: TRUE
+#| fig-height: 3.6
+#| code-line-numbers: "2"
+ggplot(penguins, aes(x = flipper_len, y = body_mass)) +
+  geom_point()
+```
+
+R warns about removed rows: penguins with a missing value. Not an error.
+
+## Colour by group {style="font-size: 0.8em;"}
+
+```{r}
+#| echo: TRUE
+#| fig-height: 3.6
+#| code-line-numbers: "2"
+ggplot(penguins, aes(x = flipper_len, y = body_mass)) +
+  geom_point(aes(colour = species))
+```
+
+Inside `aes()`, the colour comes from a column. Outside, it is fixed: `geom_point(colour = "red")`.
+
+## Labels {style="font-size: 0.8em;"}
+
+```{r}
+#| echo: TRUE
+#| fig-height: 3.6
+#| code-line-numbers: "3-4"
+ggplot(penguins, aes(x = flipper_len, y = body_mass)) +
+  geom_point(aes(colour = species)) +
+  labs(x = "Flipper length (mm)", y = "Body mass (g)",
+       colour = "Species")
+```
+
+## A theme {style="font-size: 0.8em;"}
+
+```{r}
+#| echo: TRUE
+#| fig-height: 3.6
+#| code-line-numbers: "5"
+ggplot(penguins, aes(x = flipper_len, y = body_mass)) +
+  geom_point(aes(colour = species)) +
+  labs(x = "Flipper length (mm)", y = "Body mass (g)",
+       colour = "Species") +
+  theme_minimal()
+```
+
+Try `theme_bw()`, `theme_classic()`.
+
+# Which plot? {background="#9B0014"}
+
+## Which summary, which plot? {style="font-size: 0.8em;"}
+
+| Type | Example | Summary | Plot |
+|------|---------|---------|------|
+| Categorical | species, sex | counts, proportions | bar chart |
+| Ordered categories | a 1-to-5 rating, education | counts, median | bar chart |
+| Numeric, counts | number of errors | mean, median | bar chart, histogram |
+| Numeric, continuous | reaction time, body mass | mean, sd, median, percentiles | histogram, boxplot |
+
+More ideas: [data-to-viz.com](https://www.data-to-viz.com).
+
+## Categorical variables: `geom_bar()` {style="font-size: 0.8em;"}
+
+```{r}
+#| echo: TRUE
+#| fig-height: 3.4
+ggplot(penguins, aes(x = species, fill = sex)) +
+  geom_bar(position = "dodge") +
+  labs(x = "Species", y = "Count", fill = "Sex")
+```
+
+`geom_bar()` counts the rows for you.
+
+## One numeric variable: `geom_histogram()` {style="font-size: 0.8em;"}
+
+```{r}
+#| echo: TRUE
+#| fig-height: 3.6
+ggplot(penguins, aes(x = flipper_len)) +
+  geom_histogram(binwidth = 5) +
+  labs(x = "Flipper length (mm)", y = "Count")
+```
+
+`binwidth` sets the width of each bar: try a few.
+
+## Fill and transparency {style="font-size: 0.8em;"}
+
+```{r}
+#| echo: TRUE
+#| fig-height: 3.6
+#| code-line-numbers: "2"
+ggplot(penguins, aes(x = flipper_len)) +
+  geom_histogram(binwidth = 5, fill = "coral3", alpha = 0.6) +
+  labs(x = "Flipper length (mm)", y = "Count")
+```
+
+Fixed values, outside `aes()`: `alpha` goes from 0 (invisible) to 1 (solid).
+
+## Fill by group {style="font-size: 0.8em;"}
+
+```{r}
+#| echo: TRUE
+#| fig-height: 3.6
+#| code-line-numbers: "1"
+ggplot(penguins, aes(x = flipper_len, fill = species)) +
+  geom_histogram(binwidth = 5) +
+  labs(x = "Flipper length (mm)", y = "Count", fill = "Species")
+```
+
+
+
+## Comparing groups: `geom_boxplot()` {style="font-size: 0.8em;"}
+
+```{r}
+#| echo: TRUE
+#| fig-height: 3.4
+ggplot(penguins, aes(x = species, y = body_mass)) +
+  geom_boxplot() +
+  labs(x = "Species", y = "Body mass (g)")
+```
+
+- Median;
+- IQR: 25th to the 75th percentiles; 
+-  Whiskers: 1.5 IQR. Points further are possible outliers.
+
+## Show the points {style="font-size: 0.8em;"}
+
+```{r}
+#| echo: TRUE
+#| fig-height: 3.6
+#| code-line-numbers: "3"
+ggplot(penguins, aes(x = species, y = body_mass)) +
+  geom_boxplot() +
+  geom_jitter(width = 0.1, alpha = 0.3) +
+  labs(x = "Species", y = "Body mass (g)")
+```
+
+`geom_jitter()` adds the points, spread sideways so they do not overlap.
+
+## Two numeric variables: a line {style="font-size: 0.8em;"}
+
+```{r}
+#| echo: TRUE
+#| fig-height: 3.6
+#| code-line-numbers: "3"
+ggplot(penguins, aes(x = flipper_len, y = body_mass, colour = species)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", se = FALSE)
+```
+
+`geom_smooth(method = "lm")` adds a straight line, one per colour.
+
+## One panel per group: `facet_wrap()` {style="font-size: 0.8em;"}
+
+```{r}
+#| echo: TRUE
+#| fig-height: 3.6
+#| code-line-numbers: "4"
+ggplot(penguins, aes(x = flipper_len, y = body_mass, colour = species)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", se = FALSE) +
+  facet_wrap(~island)
+```
+
+One panel per island: easier to compare.
+
+
+# Outliers {background="#9B0014"}
+
+## Outliers {style="font-size: 0.8em;"}
+
+- An **error** (a reaction time of 15 ms, a typo): fix it or set it to `NA`.
+- A **real** extreme value: keep it, and check whether the conclusions depend on it.
+
+Decide the rule **before** looking at the results, and report it.
+
+## The boxplot rule {style="font-size: 0.8em;"}
+
+Possible outliers lie below $Q_1 - 1.5 \times IQR$ or above $Q_3 + 1.5 \times IQR$, where $IQR = Q_3 - Q_1$.
+
+```{r}
+#| echo: TRUE
+q1 <- quantile(penguins$body_mass, 0.25, na.rm = TRUE)
+q3 <- quantile(penguins$body_mass, 0.75, na.rm = TRUE)
+iqr <- q3 - q1
+q1 - 1.5 * iqr     # lower limit
+q3 + 1.5 * iqr     # upper limit
+```
+
+# Plots in a report {background="#9B0014"}
+
+## Figures in Quarto {style="font-size: 0.8em;"}
+
+
+````markdown
+```{{r}}
+#| label: fig-mass
+#| fig-cap: "Body mass of the three penguin species."
+#| echo: false
+ggplot(penguins, aes(x = species, y = body_mass)) +
+  geom_boxplot()
+```
+
+Gentoo penguins are the heaviest (@fig-mass).
+````
+
+- The label must start with `fig-`.
+- `@fig-mass` becomes "Figure 1", a link to the figure.
+
+## Summary: plots {style="font-size: 0.8em;"}
+
+| Task | Function |
+|---|---|
+| start a plot | `ggplot(data, aes(...))` |
+| points, lines | `geom_point()`, `geom_line()` |
+| bars of counts | `geom_bar()` |
+| histogram, boxplot | `geom_histogram()`, `geom_boxplot()` |
+| points spread sideways | `geom_jitter()` |
+| straight line | `geom_smooth(method = "lm")` |
+| one panel per group | `facet_wrap(~group)`, `facet_grid(group1~group2)` |
+| labels, look | `labs()`,  `theme()`,  `theme_bw()`, `theme_minimal()`, ... |
+
+[ggplot2 cheatsheet](https://rstudio.github.io/cheatsheets/data-visualization.pdf)
+
+
+# Hands-on {background="#9B0014"}
+
+## Practice
+
+- Connect to [https://giuseppealfonzetti.github.io/s4ns-A/](https://giuseppealfonzetti.github.io/s4ns-A/)
+- Click on the "Exercises" link for today's class.

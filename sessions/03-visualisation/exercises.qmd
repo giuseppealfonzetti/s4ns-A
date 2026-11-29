@@ -1,0 +1,168 @@
+---
+title: "Session 3: Exercises"
+subtitle: "Visualisation and exploratory analysis"
+author: "Giuseppe"
+date: today
+format:
+  html:
+    toc: true
+---
+
+**Data** (save into `data/` in your project): [trial.rds](../../data/trial.rds){download="trial.rds"}
+
+One dataset today, in two phases. **First** you explore it in an R script (Parts 1 to 4). **Then** you move the best of it into a Quarto report (Part 5).
+
+## The study
+
+An online trial ([Woodworth et al., 2018](https://doi.org/10.5334/jopd.35)): 295 adults, each randomly assigned to one of 4 exercises done at home for a week. Three were meant to raise happiness; the fourth, writing about early memories, is the control. A happiness and a depression questionnaire were filled in up to 6 times: before the week (occasion 0), after it (1), and 1 week, 1 month, 3 months and 6 months later (2 to 5).
+
+`trial.rds` holds the data ready to use, one row per person and occasion:
+
+| Column | Meaning |
+|---|---|
+| `id` | participant number |
+| `occasion` | 0 to 5, as above |
+| `happiness` | happiness score, higher is happier |
+| `depression` | depression score, higher is worse; 16 or more suggests possible depression |
+| `intervention` | Strengths, Good things, Gratitude, Memories (control) |
+| `sex`, `age`, `educ`, `income` | who the participant is |
+
+## Setup: an R script
+
+1. Open your course project. *File > New File > R Script*, save it as `session3.R`.
+2. Put these lines at the top and run them:
+
+```{r}
+#| eval: false
+library(tidyverse)
+library(here)
+trial <- read_rds(here("data", "trial.rds"))
+```
+
+3. Answer Parts 1 to 4 in the script, one block of lines per step. Plots appear in the **Plots** pane.
+
+# Part 1: The data
+
+## 1. A first look
+
+1. How many rows and columns? Use `dim(trial)`.
+2. How many people at each occasion? `count(trial, occasion)`. What happens over time?
+3. Keep the first occasion, before the week: `base <- filter(trial, occasion == 0)`. Now one row is one person. How many people?
+
+## 2. The groups
+
+A bar chart of `intervention` in `base`, with `geom_bar()`. Are the groups about the same size? Why?
+
+# Part 2: One variable
+
+## 3. Depression before the week
+
+1. A histogram of `depression` in `base`, with `binwidth = 2`, then `5`, then `10`. Which one shows the shape best?
+2. Symmetric or skewed?
+
+## 4. Mean and median
+
+The mean and the median of `depression` in `base`. Which is larger, and why?
+
+## 5. Outliers
+
+Use the boxplot rule from the slides on `base$depression`:
+
+1. Compute `q1`, `q3` and `iqr`, then the upper limit, `high <- q3 + 1.5 * iqr`.
+2. How many people are above it? `sum(base$depression > high)` counts them.
+3. Should we remove them?
+
+## 6. Possible depression
+
+How many people score 16 or more? `sum(base$depression >= 16)` counts them, and `mean(base$depression >= 16)` gives the proportion.
+
+# Part 3: Groups and relations
+
+## 7. Happiness by group
+
+A boxplot of `happiness` for each `intervention` in `base`, with the points on top (`geom_jitter(width = 0.1, alpha = 0.3)`). Are the groups similar before the week? Should they be?
+
+## 8. Happiness and depression
+
+1. Plot `happiness` against `depression` in `base`, with a straight line (`geom_smooth(method = "lm")`). Describe what you see.
+2. Their correlation, from -1 to 1: `cor(base$happiness, base$depression)`.
+3. Add `facet_wrap(~sex)`. The same pattern for women and men?
+
+# Part 4: Over time
+
+## 9. Happiness over the months
+
+1. The mean `happiness` and the number of people for each `intervention` and `occasion`:
+
+```{r}
+#| eval: false
+means <- trial |>
+  group_by(intervention, occasion) |>
+  summarise(mean_happiness = mean(happiness), n = n())
+```
+
+R prints a message about grouping: it is not an error.
+
+2. Plot `means`: `occasion` on the x axis, `mean_happiness` on the y axis, `colour = intervention`, with `geom_line()` and `geom_point()`. Do the groups differ?
+3. Look at `n`: how many people are behind the last points? Who might they be?
+
+# Part 5: From script to report
+
+Your script works. Now turn the best of it into a report.
+
+## 10. A new document
+
+1. *File > New File > Quarto Document*, save it as `session3-report.qmd`, and replace the header with:
+
+   ```yaml
+   ---
+   title: "Happiness and depression in an online trial"
+   author: "Your Name"
+   format:
+     html:
+       embed-resources: true
+   execute:
+     message: false
+     warning: false
+   ---
+   ```
+
+   - `embed-resources: true` makes a **self-contained** HTML: the figures are inside the file, so you can email `session3-report.html` on its own.
+   - `execute:` applies to every chunk. `message: false` and `warning: false` hide R's messages (such as the one from `summarise()`) and warnings (such as removed rows). To hide them in one chunk only, put `#| message: false` or `#| warning: false` at the top of that chunk.
+
+2. A first chunk with the `library()` lines, the `read_rds()` line and the `base <- ...` line, copied from your script. Add `#| echo: false` to it.
+3. Headings for the report: `## Data`, `## Results`.
+
+## 11. Two figures
+
+1. Copy two plots from your script into their own chunks: for example the histogram of exercise 3 and the plot of exercise 9.
+2. Make them readable: `labs()` with clear axis labels, and `theme_minimal()`.
+3. Give each chunk a label, a caption and no code, as on the slides:
+
+````markdown
+```{{r}}
+#| label: fig-depression
+#| fig-cap: "Depression scores before the week."
+#| echo: false
+ggplot(base, aes(x = depression)) +
+  geom_histogram(binwidth = 5)
+```
+````
+
+## 12. Results with numbers
+
+Under `## Results`, 3 or 4 sentences. **Every number comes from inline code**, never typed by hand, and each figure is cited with `@fig-...`. For example:
+
+````markdown
+Before the week, `{{r}} nrow(base)` people answered.
+Their depression scores are right-skewed (@fig-depression):
+the median is `{{r}} median(base$depression)`, the mean `{{r}} round(mean(base$depression), 1)`.
+````
+
+Ideas: how many score 16 or more; the correlation between happiness and depression, with `round(x, 2)`. Inline code needs the objects it uses: add the lines that compute them to the first chunk.
+
+Render, then read the report as a reader would.
+
+## Bonus: densities
+
+A density is a smooth histogram, scaled so that the area under the curve is 1: the area between two values is the proportion of people who score between them. In your script, plot `depression` in `base` with `geom_density(alpha = 0.4)` and `fill = intervention`. Are the groups similar before the week?
