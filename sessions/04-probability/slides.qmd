@@ -1,0 +1,621 @@
+---
+title: "Probability and sampling"
+subtitle: "Statistics for Neuroscience A, Session 4"
+author: Giuseppe Alfonzetti
+format:
+  revealjs:
+    slide-number: true
+    incremental: false
+    footer: "Session 4: Probability and sampling"
+    theme: ../../themes/slides_theme.scss
+    transition: convex
+    transition-speed: fast
+title-slide-attributes:
+    data-background-color: "#9B0014"
+    data-footer: " "
+embed-resources: true
+highlight-style: tango
+---
+
+```{r load}
+options(width = 70)
+library(tidyverse)
+theme_set(theme_minimal(base_size = 16))
+red <- "#9B0014"
+```
+
+## Today {style="font-size: 0.8em;"}
+
+So far we **described** our data. Now: what do they tell us about **everyone else**?
+
+1. chance and probability;
+2. two distributions: binomial and normal;
+3. repeating an experiment many times in R;
+4. variability across experiments.
+
+
+# Chance {background="#9B0014"}
+
+## Coins {style="font-size: 0.8em;"}
+
+Flip a coin many times. The proportion of heads after each flip:
+
+```{r}
+#| fig-height: 3.6
+set.seed(3)
+flips <- rbinom(2000, size = 1, prob = 0.5)
+tibble(n = seq_along(flips), prop = cumsum(flips) / n) |>
+  ggplot(aes(n, prop)) +
+  geom_point()+
+  geom_line() +
+  geom_hline(yintercept = 0.5, linetype = 2, colour = red) +
+  scale_x_log10() +
+  labs(x = "Number of flips (log scale)", y = "Proportion of heads")
+```
+
+- Few flips: the proportion jumps around.
+- Many flips: it settles at 0.5. 
+
+See it: [Seeing Theory, Chance events](https://seeing-theory.brown.edu/basic-probability/index.html#section1)
+
+## Random numbers in R {style="font-size: 0.8em;"}
+
+`sample(values, size)` draws at random from `values`.
+
+```{r}
+#| echo: TRUE
+sample(c("heads", "tails"), 10, replace = TRUE)   # 10 coin flips
+sample(1:6, 10, replace = TRUE)                   # 10 rolls of a die
+```
+
+. . .
+
+`replace = TRUE`: after each draw, the value goes back in, so it can come out again.
+
+```{r}
+#| echo: TRUE
+sample(1:6, 6)          # without: each value once, in random order
+```
+
+## The same random numbers every time {style="font-size: 0.8em;"}
+
+Each run gives new numbers:
+
+```{r}
+#| echo: TRUE
+sample(1:6, 5, replace = TRUE)
+sample(1:6, 5, replace = TRUE)
+```
+
+. . .
+
+`set.seed()` fixes the starting point, so the "random" numbers are the same:
+
+```{r}
+#| echo: TRUE
+set.seed(42); sample(1:6, 5, replace = TRUE)
+set.seed(42); sample(1:6, 5, replace = TRUE)
+```
+
+Put `set.seed()` at the top of every script and report: anyone who runs it gets your numbers.
+
+## Expected value {style="font-size: 0.8em;"}
+
+A **random variable** $X$: a numeric value decided by chance. For example, the face of a die.
+
+. . .
+
+Its **expected value**: sum of values weighted by their probability.
+
+$$E[X] = \sum_x x \, P(X = x)$$
+
+- $\sum_x$: add up over all the values $x$ that $X$ can take. 
+- The most likely values count more, because of larger weights.
+
+
+
+## Your turn {style="font-size: 0.8em;"}
+
+1. A die: $X$ is 1, 2, 3, 4, 5 or 6, each with probability 1/6. What is $E[X]$?
+2. A fake coin: heads with probability 0.01, tails with probability 0.99. Heads, you win 15 euros; tails, you lose 1. What is $E[X]$? Would you play?
+
+. . .
+
+```{r}
+#| echo: TRUE
+sum(1:6 * 1/6)                       # the die
+sum(c(15, -1) * c(0.01, 0.99))       # the fake coin
+```
+
+On average you lose 84 cents per game: don't play.
+
+## Many rolls of a die {style="font-size: 0.8em;"}
+
+```{r}
+#| echo: TRUE
+rolls <- sample(1:6, 6000, replace = TRUE)
+mean(rolls)
+```
+
+```{r}
+#| fig-height: 2.2
+tibble(rolls) |>
+  count(rolls) |>
+  mutate(prop = n / sum(n)) |>
+  ggplot(aes(x = factor(rolls), y = prop)) +
+  geom_col() +
+  geom_hline(yintercept = 1 / 6, linetype = 2, colour = red) +
+  labs(x = "Face", y = "Proportion")
+```
+
+
+See it: [Expectation](https://seeing-theory.brown.edu/basic-probability/index.html#section2)
+
+## Variance {style="font-size: 0.8em;"}
+
+How far $X$ falls from $E[X]$, on average. Distances are squared, so that they are all positive:
+
+$$\text{Var}(X) = \sum_x (x - E[X])^2 \, P(X = x)$$
+
+- Large when values far from $E[X]$ are likely.
+- The **standard deviation** is the square root of $\text{Var}(X)$: back to the units of $X$.
+
+## Your turn {style="font-size: 0.8em;"}
+
+Draw one card from a deck of 10, worth 1 to 10, all equally likely.
+
+1. All 10 cards. What are $E[X]$ and $\text{Var}(X)$?
+2. Keep only the 1 and the 10. $E[X]$? $\text{Var}(X)$?
+3. Keep only the 5 and the 6. $E[X]$? $\text{Var}(X)$?
+
+. . .
+
+```{r}
+#| echo: TRUE
+#| collapse: true
+sum(1:10 * 1/10)                  # E[X]: 5.5 in all three decks
+c(all    = sum((1:10 - 5.5)^2 * 1/10),
+  ends   = sum((c(1, 10) - 5.5)^2 * 1/2),
+  middle = sum((c(5, 6) - 5.5)^2 * 1/2))
+```
+
+Same $E[X]$, very different spread. 
+
+See it: [Variance](https://seeing-theory.brown.edu/basic-probability/index.html#section3), click on the cards to remove them.
+
+# Distributions {background="#9B0014"}
+
+## A distribution {style="font-size: 0.8em;"}
+
+A **distribution**: how likely each possible value is
+
+:::: {.columns}
+::: {.column width="50%"}
+```{r}
+#| fig-height: 3.1
+#| fig-width: 5
+tibble(k = 0:10, prob = dbinom(k, 10, 0.5)) |>
+  ggplot(aes(x = k, y = prob)) +
+  geom_col() +
+  scale_x_continuous(breaks = 0:10) +
+  labs(title = "A count", x = "Correct answers out of 10", y = "Probability")
+```
+
+The bars add up to 1.
+:::
+::: {.column width="50%"}
+```{r}
+#| fig-height: 3.1
+#| fig-width: 5
+tibble(x = seq(140, 190, length.out = 300), y = dnorm(x, 165, 7)) |>
+  ggplot(aes(x, y)) +
+  geom_area(data = \(d) filter(d, x >= 160, x <= 170), fill = red, alpha = 0.6) +
+  geom_line() +
+  labs(title = "A measure", x = "Height (cm)", y = "Density")
+```
+
+The area is 1. A probability is an **area** (red: 160 to 170 cm).
+:::
+::::
+
+See it: [Random variables](https://seeing-theory.brown.edu/probability-distributions/index.html#section1), [Discrete and continuous](https://seeing-theory.brown.edu/probability-distributions/index.html#section2)
+
+## Guessing {style="font-size: 0.8em;"}
+
+A test with 40 questions, two choices each. Someone **guesses** every answer. How many right?
+
+One guesser, in R: 1 is right, 0 is wrong.
+
+```{r}
+#| echo: TRUE
+answers <- sample(c(0, 1), 40, replace = TRUE)
+answers
+sum(answers)
+```
+
+. . .
+
+On average: half right, $40 \times 0.5 = 20$. But one guesser may get 17, another 23.
+
+## The binomial distribution {style="font-size: 0.8em;"}
+
+The chance of each number of right answers, out of 40, when guessing:
+
+```{r}
+#| fig-height: 3.4
+tibble(k = 0:40, prob = dbinom(k, size = 40, prob = 0.5)) |>
+  ggplot(aes(x = k, y = prob)) +
+  geom_col() +
+  labs(x = "Right answers out of 40, when guessing", y = "Probability")
+```
+
+`dbinom(k, size, prob)`: the height of one bar. `size` is the number of questions, `prob` the chance of one right answer.
+
+```{r}
+#| echo: TRUE
+dbinom(26, size = 40, prob = 0.5)     # exactly 26 right
+```
+
+## 26 or more {style="font-size: 0.8em;"}
+
+Someone gets 26 right. Could a guesser do that?
+
+```{r}
+#| fig-height: 2.7
+tibble(k = 0:40, prob = dbinom(k, size = 40, prob = 0.5)) |>
+  ggplot(aes(x = k, y = prob, fill = k >= 26)) +
+  geom_col() +
+  scale_fill_manual(values = c("grey60", red), guide = "none") +
+  labs(x = "Right answers out of 40, when guessing", y = "Probability")
+```
+
+Add up the red bars:
+
+```{r}
+#| echo: TRUE
+sum(dbinom(26:40, size = 40, prob = 0.5))
+```
+
+A guesser does that well about 4 times in 100. Unusual: maybe they are not guessing. This is the idea behind a **statistical test**.
+
+## The normal distribution {style="font-size: 0.8em;"}
+
+Heights of adult women: a bell curve with **mean** 165 cm and **sd** 7 cm.
+
+```{r}
+#| fig-height: 3.4
+curve_df <- tibble(x = seq(140, 190, length.out = 400), y = dnorm(x, 165, 7))
+band <- \(k) geom_area(data = \(d) filter(d, abs(x - 165) <= k * 7),
+                       fill = red, alpha = 0.25)
+ggplot(curve_df, aes(x, y)) +
+  band(3) + band(2) + band(1) +
+  geom_line() +
+  annotate("text", x = 165, y = 0.02, label = "68%", colour = "white", size = 6) +
+  annotate("text", x = c(152.5, 177.5), y = 0.007, label = "95%", size = 5) +
+  annotate("text", x = c(146, 184), y = 0.0025, label = "99.7%", size = 4) +
+  scale_x_continuous(breaks = 165 + 7 * (-3:3)) +
+  labs(x = "Height (cm)", y = "Density")
+```
+
+Within 1 sd of the mean: 68% of people. Within 2 sd: 95%. Within 3 sd: almost everyone.
+
+## Areas with `pnorm()` {style="font-size: 0.8em;"}
+
+`pnorm(x, mean, sd)`: the area to the **left** of `x`.
+
+:::: {.columns}
+::: {.column width="50%"}
+```{r}
+#| fig-height: 3
+#| fig-width: 5
+ggplot(curve_df, aes(x, y)) +
+  geom_area(data = \(d) filter(d, x <= 180), fill = red, alpha = 0.6) +
+  geom_line() +
+  labs(title = "Shorter than 180", x = "Height (cm)", y = NULL)
+```
+
+```{r}
+#| echo: TRUE
+pnorm(180, mean = 165, sd = 7)
+```
+:::
+::: {.column width="50%"}
+```{r}
+#| fig-height: 3
+#| fig-width: 5
+ggplot(curve_df, aes(x, y)) +
+  geom_area(data = \(d) filter(d, x >= 180), fill = red, alpha = 0.6) +
+  geom_line() +
+  labs(title = "Taller than 180", x = "Height (cm)", y = NULL)
+```
+
+```{r}
+#| echo: TRUE
+1 - pnorm(180, mean = 165, sd = 7)
+```
+:::
+::::
+
+The whole area is 1, so the right part is 1 minus the left part. About 1.6% of women are taller than 180 cm.
+
+## Back from an area: `qnorm()` {style="font-size: 0.8em;"}
+
+`qnorm(area, mean, sd)`: the value with that area to its left. The reverse of `pnorm()`.
+
+```{r}
+#| fig-height: 2.8
+ggplot(curve_df, aes(x, y)) +
+  geom_area(data = \(d) filter(d, x >= qnorm(0.025, 165, 7), x <= qnorm(0.975, 165, 7)),
+            fill = red, alpha = 0.6) +
+  geom_line() +
+  annotate("text", x = 165, y = 0.02, label = "middle 95%", colour = "white", size = 6) +
+  labs(x = "Height (cm)", y = NULL)
+```
+
+```{r}
+#| echo: TRUE
+qnorm(c(0.025, 0.975), mean = 165, sd = 7)   # 2.5% below, 2.5% above
+```
+
+. . .
+
+With mean 0 and sd 1 (the default):
+
+```{r}
+#| echo: TRUE
+qnorm(0.975)
+```
+
+Remember **1.96**: it comes back in session 5.
+
+## d, p, q, r {style="font-size: 0.8em;"}
+
+Each distribution in R has four functions. The first letter says what you get:
+
+| Letter | Gives | Binomial | Normal |
+|---|---|---|---|
+| `d` | the height of a bar or of the curve | `dbinom()` | `dnorm()` |
+| `p` | the area to the left | `pbinom()` | `pnorm()` |
+| `q` | the value with that area to the left | `qbinom()` | `qnorm()` |
+| `r` | random draws | `rbinom()` | `rnorm()` |
+
+. . .
+
+```{r}
+#| echo: TRUE
+rnorm(5, mean = 165, sd = 7)     # 5 random heights
+```
+
+# Repeating an experiment {background="#9B0014"}
+
+## `replicate()` {style="font-size: 0.8em;"}
+
+`replicate(times, code)` runs the same code many times and keeps every result.
+
+```{r}
+#| echo: TRUE
+replicate(5, sum(sample(c(0, 1), 40, replace = TRUE)))     # 5 guessers
+scores <- replicate(10000, sum(sample(c(0, 1), 40, replace = TRUE)))
+mean(scores >= 26)     # proportion of guessers with 26 or more
+```
+
+```{r}
+#| fig-height: 2.4
+tibble(scores) |>
+  count(scores) |>
+  mutate(prop = n / sum(n)) |>
+  ggplot(aes(x = scores, y = prop)) +
+  geom_col() +
+  geom_point(data = tibble(scores = 0:40, prop = dbinom(scores, 40, 0.5)), colour = red) +
+  xlim(5, 35) +
+  labs(x = "Right answers out of 40", y = "Proportion")
+```
+
+Bars: 10000 simulated guessers. Red dots: the binomial. **The simulation matches the theory.**
+
+# Sampling {background="#9B0014"}
+
+## Population and sample {style="font-size: 0.8em;"}
+
+- **Population**: everyone we want to learn about.
+- **Sample**: the few people we measured.
+
+. . .
+
+| | Population: **parameter**, unknown | Sample: **estimate** |
+|---|---|---|
+| mean | $\mu$ ("mu") | $\bar x$ ("x bar") |
+| sd | $\sigma$ ("sigma") | $s$ |
+
+. . .
+
+We use $\bar x$ to learn about $\mu$. But another sample would give another $\bar x$.
+
+**How far from $\mu$ can $\bar x$ be?**
+
+## A made-up population {style="font-size: 0.8em;"}
+
+```{r}
+set.seed(4)
+pop <- round(300 + rexp(100000, rate = 1 / 200))
+mu <- mean(pop)
+sigma <- sd(pop)
+```
+
+Consider the population:
+
+```{r}
+#| fig-height: 3.2
+ggplot(tibble(pop), aes(x = pop)) +
+  geom_histogram(bins = 60) +
+  geom_vline(xintercept = mu, linetype = 2, colour = red) +
+  labs(x = "Reaction time (ms)", y = "Count")
+```
+
+`pop`: 100000 reaction times. Right-skewed. $\mu$ = `{r} round(mu)` ms (dashed line), $\sigma$ = `{r} round(sigma)` ms.
+
+## Another sample, another mean {style="font-size: 0.8em;"}
+
+Three studies, 20 people each, from `pop`:
+
+```{r}
+#| fig-height: 3.4
+set.seed(7)
+three <- tibble(sample = factor(rep(1:3, each = 20)),
+                time = sample(pop, 60, replace = TRUE))
+three_means <- three |> group_by(sample) |> summarise(time = mean(time))
+ggplot(three, aes(x = time, y = sample)) +
+  geom_point(alpha = 0.5, size = 2.5) +
+  geom_point(data = three_means, colour = red, shape = "|", size = 14) +
+  geom_vline(xintercept = mu, linetype = 2) +
+  labs(x = "Reaction time (ms)", y = "Study",
+       caption = "Red mark: the sample mean. Dashed line: the population mean.")
+```
+
+Three different means: `{r} round(three_means$time)`. None is exactly $\mu$ = `{r} round(mu)`.
+
+## Repeat the study 5000 times {style="font-size: 0.8em;"}
+
+```{r}
+#| echo: TRUE
+means <- replicate(5000, mean(sample(pop, 20, replace = TRUE)))
+```
+
+```{r}
+#| fig-height: 3
+ggplot(tibble(means), aes(x = means)) +
+  geom_histogram(bins = 40) +
+  geom_vline(xintercept = mu, linetype = 2, colour = red) +
+  labs(x = "Mean of a study with 20 people (ms)", y = "Number of studies")
+```
+
+All the means a study of 20 could get: the **sampling distribution** of the mean. A real study is **one draw** from it.
+
+See it: [Central limit theorem](https://seeing-theory.brown.edu/probability-distributions/index.html#section3)
+
+## The standard error {style="font-size: 0.8em;"}
+
+The centre of that histogram: $\mu$. On average, $\bar x$ hits the target.
+
+```{r}
+#| echo: TRUE
+c(mean_of_means = mean(means), mu = mean(pop))
+```
+
+. . .
+
+The **standard error** (SE) of $\bar x$ is the **sd of its sampling distribution**: how far $\bar x$ typically falls from $\mu$.
+
+```{r}
+#| echo: TRUE
+c(sd_of_means = sd(means), formula = sd(pop) / sqrt(20))
+```
+
+$$SE = \frac{\sigma}{\sqrt{n}}$$
+
+. . .
+
+With one real sample, $\sigma$ is unknown: we use $s$, so $SE \approx s / \sqrt{n}$. The `se()` function of session 1.
+
+## Larger samples, narrower histogram {style="font-size: 0.8em;"}
+
+The same, for studies of 5, 20 and 80 people:
+
+```{r}
+#| echo: TRUE
+sample_means <- function(n) {
+  replicate(5000, mean(sample(pop, n, replace = TRUE)))
+}
+sims <- bind_rows(tibble(n = 5,  mean = sample_means(5)),
+                  tibble(n = 20, mean = sample_means(20)),
+                  tibble(n = 80, mean = sample_means(80)))
+```
+
+```{r}
+#| fig-height: 3
+ggplot(sims, aes(x = mean)) +
+  geom_histogram(bins = 50) +
+  geom_vline(xintercept = mu, linetype = 2, colour = red) +
+  facet_wrap(~n, labeller = label_both) +
+  labs(x = "Sample mean (ms)", y = "Number of studies")
+```
+
+## Larger samples, smaller SE {style="font-size: 0.8em;"}
+
+The SE is the sd of the means, for each sample size:
+
+```{r}
+#| echo: TRUE
+sims |> group_by(n) |> summarise(se = sd(mean))
+sd(pop) / sqrt(c(5, 20, 80))     # the formula
+```
+
+Four times the people, half the SE. Larger studies give more **precise** means.
+
+## Central limit theorem {style="font-size: 0.8em;"}
+
+The data are skewed. What about their means?
+
+```{r}
+#| fig-height: 3.4
+clt <- bind_rows(
+  tibble(value = sample(pop, 5000), what = "single values"),
+  tibble(value = sample_means(5), what = "means of 5"),
+  tibble(value = sample_means(30), what = "means of 30")
+) |> mutate(what = fct_inorder(what))
+ggplot(clt, aes(x = value)) +
+  geom_histogram(bins = 50) +
+  facet_wrap(~what, scales = "free") +
+  labs(x = "Reaction time (ms)", y = "Count")
+```
+
+Whatever the shape of the data, the **mean** of many values has a bell-shaped (normal) distribution. That is why the normal comes back so often.
+
+See it: [Central limit theorem](https://seeing-theory.brown.edu/probability-distributions/index.html#section3)
+
+## SD or SE: the picture {style="font-size: 0.8em;"}
+
+```{r}
+#| fig-height: 3.8
+bind_rows(tibble(value = sample(pop, 5000), what = "5000 people: spread = SD"),
+          tibble(value = means, what = "5000 means of 20: spread = SE")) |>
+  mutate(what = fct_inorder(what)) |>
+  ggplot(aes(x = value, fill = what)) +
+  geom_histogram(bins = 80, alpha = 0.6, position = "identity") +
+  geom_vline(xintercept = mu, linetype = 2) +
+  scale_fill_manual(values = c("grey40", red)) +
+  xlim(300, 1300) +
+  labs(x = "Reaction time (ms)", y = "Count", fill = NULL) +
+  theme(legend.position = "top")
+```
+
+Both have mean $\mu$ (dashed line). The means vary much less than the people.
+
+## SD or SE? {style="font-size: 0.8em;"}
+
+| | SD | SE |
+|---|---|---|
+| Describes | how much the **data** vary | how much the **mean** varies from sample to sample |
+| Larger sample | about the same | **smaller**: $\sigma / \sqrt{n}$ |
+| Use it to | describe the sample | say how precise the mean is |
+
+
+
+## Summary {style="font-size: 0.75em;"}
+
+| Task | Function |
+|---|---|
+| draw at random | `sample()` |
+| same random numbers every time | `set.seed()` |
+| chance of exactly `k` right | `dbinom(k, size, prob)` |
+| area to the left of `x`, normal | `pnorm(x, mean, sd)` |
+| value with a given area to its left | `qnorm(area, mean, sd)` |
+| random draws | `rbinom()`, `rnorm()` |
+| repeat the same code | `replicate(times, code)` |
+
+# Hands-on {background="#9B0014"}
+
+## Practice
+
+- Connect to [https://giuseppealfonzetti.github.io/s4ns-A/](https://giuseppealfonzetti.github.io/s4ns-A/)
+- Click on the "Exercises" link for today's class.
