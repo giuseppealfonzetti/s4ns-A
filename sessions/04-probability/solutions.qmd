@@ -1,0 +1,130 @@
+---
+title: "Session 4: Solutions"
+subtitle: "Probability and sampling"
+format:
+  html:
+    toc: true
+---
+
+## Setup: the script
+
+```{r}
+#| message: false
+library(tidyverse)
+library(here)
+set.seed(2026)
+```
+
+Your random numbers can differ from these if you ran lines in a different order.
+
+# Part 1: Chance
+
+## 1. Coin flips
+
+```{r}
+flips <- sample(c("heads", "tails"), 20, replace = TRUE)
+mean(flips == "heads")
+
+set.seed(1)
+flips <- sample(c("heads", "tails"), 20, replace = TRUE)
+mean(flips == "heads")
+```
+
+Without a seed, every run gives new flips and a new proportion. With `set.seed(1)` just before, every run gives the same flips. Anyone who runs your script gets your numbers.
+
+## 2. A die with 4 faces
+
+```{r}
+rolls <- sample(1:4, 1000, replace = TRUE)
+ggplot(tibble(rolls), aes(x = rolls)) + geom_bar()
+
+sum(1:4 * 1/4)
+mean(rolls)
+
+sum((1:4 - 2.5)^2 * 1/4)
+mean((rolls - mean(rolls))^2)
+```
+
+Each face comes up about 1000 / 4, or 250 times. The mean of the rolls, `{r} round(mean(rolls), 2)`, is close to the expected value 2.5. Their variance, `{r} round(mean((rolls - mean(rolls))^2), 2)`, is close to the variance of the die, `{r} sum((1:4 - 2.5)^2 * 1/4)`. With more rolls, both get closer.
+
+# Part 2: Guessing
+
+## 3. The binomial
+
+```{r}
+40 * 0.5
+sum(0:40 * dbinom(0:40, size = 40, prob = 0.5))
+dbinom(22, size = 40, prob = 0.5)
+sum(dbinom(22:40, size = 40, prob = 0.5))
+sum(dbinom(25:40, size = 40, prob = 0.5))
+sum(dbinom(30:40, size = 40, prob = 0.5))
+```
+
+A guesser expects 20 right: half of 40, and the formula agrees. Exactly 22 has probability `{r} round(dbinom(22, 40, 0.5), 3)`. 22 or more has probability `{r} round(sum(dbinom(22:40, 40, 0.5)), 2)`: about 1 guesser in 3 does that well. So 22 right is **not unusual** for a guesser, and does not show that the person knows the answers.
+
+25 or more is rarer, `{r} round(sum(dbinom(25:40, 40, 0.5)), 3)`. 30 or more almost never happens by guessing, `{r} round(sum(dbinom(30:40, 40, 0.5)), 4)`.
+
+## 4. Simulated guessers
+
+```{r}
+scores <- replicate(10000, sum(sample(c(0, 1), 40, replace = TRUE)))
+ggplot(tibble(scores), aes(x = scores)) + geom_bar()
+mean(scores >= 22)
+```
+
+`{r} round(mean(scores >= 22), 3)` of the simulated guessers get 22 or more, close to the `{r} round(sum(dbinom(22:40, 40, 0.5)), 3)` of exercise 3. The simulation matches the theory.
+
+# Part 3: The normal
+
+## 5. Test scores
+
+```{r}
+1 - pnorm(130, mean = 100, sd = 15)
+pnorm(115, mean = 100, sd = 15) - pnorm(85, mean = 100, sd = 15)
+qnorm(0.95, mean = 100, sd = 15)
+```
+
+About `{r} round(100 * (1 - pnorm(130, 100, 15)), 1)`% score above 130. Between 85 and 115, within 1 sd of the mean, there are `{r} round(100 * (pnorm(115, 100, 15) - pnorm(85, 100, 15)))`%: the 68% of the slides. The top 5% starts at `{r} round(qnorm(0.95, 100, 15), 1)`.
+
+# Part 4: Sampling from the trial
+
+## 6. One sample
+
+```{r}
+trial <- read_rds(here("data", "trial.rds"))
+base <- filter(trial, occasion == 0)
+mu <- mean(base$depression)
+sigma <- sd(base$depression)
+c(mu = mu, sigma = sigma)
+
+one <- sample(base$depression, 16, replace = TRUE)
+mean(one)
+one <- sample(base$depression, 16, replace = TRUE)
+mean(one)
+```
+
+The population mean is `{r} round(mu, 1)`, the sd `{r} round(sigma, 1)`. Each sample of 16 gives a different mean, and none is exactly `mu`.
+
+## 7. The standard error
+
+```{r}
+mean(one)
+sd(one)
+
+sd(one) / sqrt(16)
+se <- function(x) sd(x) / sqrt(length(x))
+se(one)
+sigma / sqrt(16)
+
+big <- sample(base$depression, 64, replace = TRUE)
+se(big)
+```
+
+From one sample of 16, the estimated SE is `{r} round(se(one), 1)`, close to the true `{r} round(sigma / sqrt(16), 1)`. With 64 people it is `{r} round(se(big), 1)`, about half: four times the people, half the SE.
+
+```{r}
+one <- sample(base$depression, 16, replace = TRUE)
+se(one)
+```
+
+A new sample gives a new estimate, `{r} round(se(one), 1)`, since `sd(one)` also changes from sample to sample. But it is usually in the right range: one study is enough to estimate how precise its mean is.
