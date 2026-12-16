@@ -1,0 +1,122 @@
+---
+title: "Session 5: Exercises"
+subtitle: "Estimation and confidence intervals"
+author: "Giuseppe"
+date: today
+format:
+  html:
+    toc: true
+---
+
+**Data** (save into `data/` in your project, if not there yet): [trial.rds](../../data/trial.rds){download="trial.rds"}
+
+## Setup: an R script
+
+1. Open your course project. *File > New File > R Script*, save it as `session5.R`.
+2. Put these lines at the top and run them. `base` keeps the first occasion, before the week: one row per person.
+
+```{r}
+#| eval: false
+library(tidyverse)
+library(here)
+set.seed(2026)
+trial <- read_rds(here("data", "trial.rds"))
+base <- filter(trial, occasion == 0)
+```
+
+3. Answer every exercise in the script, one block of lines per step.
+
+# Part 1: A CI for a mean
+
+## 1. Happiness before the week
+
+1. Save the scores, `x <- base$happiness`, and their number, `n <- length(x)`. Compute `mean(x)`, `sd(x)` and the standard error, `se <- sd(x) / sqrt(n)`.
+2. The 95% CI by hand, with 1.96: `mean(x) + c(-1, 1) * 1.96 * se`.
+3. Now with `t.test(x)$conf.int`. Which interval is wider? By a lot or a little? Why?
+
+## 2. More or less confidence
+
+1. The 90% CI: `t.test(x, conf.level = 0.90)$conf.int`. Then the 99% CI.
+2. Compare them with the 95% CI of exercise 1. Which interval is the widest? Why?
+
+## 3. A small study
+
+Treat the 295 people as everyone, with true mean `mu <- mean(base$happiness)`.
+
+1. A study with only 12 of these people: `small <- sample(base$happiness, 12, replace = TRUE)`.
+2. Its 95% CI, `ci_small <- t.test(small)$conf.int`, and its width, the upper minus the lower limit: `ci_small[2] - ci_small[1]`.
+3. The same for all 295 people: `ci_all <- t.test(x)$conf.int`, and its width. How many times wider is the small one?
+4. Is `mu` inside your small interval?
+
+## 4. Does 95% mean 95%?
+
+This function runs one small study and says whether its 95% CI contains `mu` (from exercise 3):
+
+```{r}
+#| eval: false
+covers <- function() {
+  small <- sample(base$happiness, 12, replace = TRUE)
+  ci <- t.test(small)$conf.int
+  ci[1] <= mu & ci[2] >= mu
+}
+```
+
+1. Run `covers()` a few times. `TRUE` or `FALSE`?
+2. Run it 1000 times: `results <- replicate(1000, covers())`. The proportion of intervals that contain `mu` is `mean(results)`. Close to 0.95?
+
+# Part 2: A proportion
+
+## 5. Possible depression
+
+On this questionnaire, a depression score of 16 or more suggests possible depression.
+
+1. How many people in `base` score 16 or more? `k <- sum(base$depression >= 16)`. The proportion: `p_hat <- k / n` (`n` from exercise 1).
+2. Its 95% CI: `ci_p <- binom.test(k, n)$conf.int`. Write one sentence on what it says.
+
+## 6. A small count
+
+A small study finds 2 of 25 people scoring 16 or more.
+
+1. The proportion, and its 95% CI: `ci_25 <- binom.test(2, 25)$conf.int`.
+2. Its width, `ci_25[2] - ci_25[1]`, against the one of exercise 5. Why so different?
+
+# Part 3: Two groups
+
+## 7. Women and men
+
+1. Happiness before the week for each group: `women <- base$happiness[base$sex == "female"]` and `men <- base$happiness[base$sex == "male"]`.
+2. The mean of each group, and the difference.
+3. The 95% CI for the difference: `ci_sex <- t.test(women, men)$conf.int`. Does it contain 0? What does that say?
+4. How many women and how many men? `length(women)`, `length(men)`.
+5. The 95% CI of each mean: `ci_women <- t.test(women)$conf.int`, and the same for `ci_men`. Which is wider, and why? Compare their widths with the width of `ci_sex`.
+
+## 8. Did happiness change after the week?
+
+The same people, before (occasion 0) and right after the week (occasion 1): paired data. Make one row per person, with both scores:
+
+```{r}
+#| eval: false
+wide <- trial |>
+  filter(occasion %in% c(0, 1)) |>
+  select(id, occasion, happiness) |>
+  pivot_wider(names_from = occasion, values_from = happiness, names_prefix = "occ") |>
+  drop_na()
+```
+
+`drop_na()` keeps only the people with both scores.
+
+1. How many people? `nrow(wide)`.
+2. The change of each person: `change <- wide$occ1 - wide$occ0`. Its mean?
+3. The 95% CI for the mean change: `ci_paired <- t.test(change)$conf.int`. Does it contain 0?
+4. Now, wrongly, as two independent groups: `ci_indep <- t.test(wide$occ1, wide$occ0)$conf.int`. Which interval is wider? Why?
+
+# Part 4: Many values per person
+
+## 9. All the rows
+
+`trial` has up to 6 rows per person, one per occasion.
+
+1. How many rows? How many people? `nrow(trial)`, and `n_distinct(trial$id)` counts the different ids.
+2. The 95% CI using all the rows, `ci_rows <- t.test(trial$happiness)$conf.int`, and its width.
+3. One value per person: `per_person <- trial |> group_by(id) |> summarise(happiness = mean(happiness))`. Its 95% CI, `ci_people <- t.test(per_person$happiness)$conf.int`, and its width.
+4. Why is the interval from all the rows too narrow?

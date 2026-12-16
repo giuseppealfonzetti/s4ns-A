@@ -1,0 +1,364 @@
+---
+title: "Estimation and confidence intervals"
+subtitle: "Statistics for Neuroscience A, Session 5"
+author: Giuseppe Alfonzetti
+format:
+  revealjs:
+    slide-number: true
+    incremental: false
+    footer: "Session 5: Estimation and confidence intervals"
+    theme: ../../themes/slides_theme.scss
+    transition: convex
+    transition-speed: fast
+    html-math-method: katex
+title-slide-attributes:
+    data-background-color: "#9B0014"
+    data-footer: " "
+embed-resources: true
+highlight-style: tango
+---
+
+```{r load}
+options(width = 70)
+library(tidyverse)
+theme_set(theme_minimal(base_size = 16))
+red <- "#9B0014"
+```
+
+## Today {style="font-size: 0.8em;"}
+
+Session 4: a sample mean $\bar x$ changes from sample to sample.
+
+Today: from one sample, a **range** of plausible values for $\mu$.
+
+1. the **confidence interval** (CI) for a mean;
+2. what "95%" really means;
+3. CIs for a proportion, for two groups, for paired data;
+4. how to report them.
+
+## Our made-up population {style="font-size: 0.8em;"}
+
+As in session 4, we make up a population, so that we know the truth:
+
+```{r}
+#| echo: TRUE
+set.seed(4)
+pop <- rnorm(100000, mean = 500, sd = 100)   # reaction times (ms)
+mu <- mean(pop)
+mu
+```
+
+```{r}
+#| fig-height: 2.8
+ggplot(tibble(pop), aes(x = pop)) +
+  geom_histogram(bins = 60) +
+  geom_vline(xintercept = mu, linetype = 2, colour = red) +
+  labs(x = "Reaction time (ms)", y = "Count")
+```
+
+`pop` is our everyone (100000 people), and $\mu$ (dashed line) the true mean. In real life we never see them.
+
+# From SE to interval {background="#9B0014"}
+
+## Recall: the sampling distribution {style="font-size: 0.8em;"}
+
+5000 studies of 20 people from `pop`, each with its mean:
+
+```{r}
+#| echo: TRUE
+means <- replicate(5000, mean(sample(pop, 20, replace = TRUE)))
+```
+
+```{r}
+#| fig-height: 2.8
+se20 <- sd(pop) / sqrt(20)
+ggplot(tibble(means), aes(x = means, fill = abs(means - mu) <= 1.96 * se20)) +
+  geom_histogram(bins = 50, boundary = mu) +
+  geom_vline(xintercept = mu, linetype = 2) +
+  scale_fill_manual(values = c("grey60", red), guide = "none") +
+  labs(x = "Mean of a study with 20 people (ms)", y = "Number of studies")
+```
+
+The means fall around $\mu$ (dashed line). **95%** of them (red) are within **1.96 SE** of $\mu$: the 1.96 of session 4.
+
+## Turn it around {style="font-size: 0.8em;"}
+
+If $\bar x$ is within 1.96 SE of $\mu$, then $\mu$ is within 1.96 SE of $\bar x$.
+
+```{r}
+#| fig-height: 2.8
+three <- tibble(study = factor(c("A", "B", "C")),
+                mean = mu + c(-20, 30, 60)) |>
+  mutate(lo = mean - 1.96 * se20, hi = mean + 1.96 * se20,
+         covers = lo <= mu & hi >= mu)
+ggplot(three, aes(x = mean, y = study, xmin = lo, xmax = hi, colour = covers)) +
+  geom_pointrange(linewidth = 1.2, size = 0.8) +
+  geom_vline(xintercept = mu, linetype = 2) +
+  scale_colour_manual(values = c(`TRUE` = "grey30", `FALSE` = red), guide = "none") +
+  labs(x = "Reaction time (ms)", y = "Study")
+```
+
+Each study: its $\bar x$ (dot), plus or minus 1.96 SE (bar). A and B catch $\mu$ (dashed line); C is too far and misses it.
+
+. . .
+
+$\bar x \pm 1.96 \times SE$ is the 95% **confidence interval** for $\mu$.
+
+## A CI by hand {style="font-size: 0.8em;"}
+
+One study: 20 people from `pop`.
+
+```{r}
+#| echo: TRUE
+set.seed(11)
+x <- sample(pop, 20, replace = TRUE)
+se <- sd(x) / sqrt(20)
+mean(x)
+mean(x) + c(-1, 1) * 1.96 * se
+```
+
+`c(-1, 1)`: the lower and the upper limit in one line.
+
+. . .
+
+Here we know the truth, $\mu$ = `{r} round(mu)`. Is it in the interval? In a real study we never know.
+
+## Many studies, many intervals {style="font-size: 0.8em;"}
+
+```{r}
+#| fig-height: 3.2
+set.seed(6)
+samples <- replicate(50, sample(pop, 20, replace = TRUE))
+cis <- tibble(study = 1:50,
+              mean = colMeans(samples),
+              se = apply(samples, 2, sd) / sqrt(20)) |>
+  mutate(lo = mean - 1.96 * se, hi = mean + 1.96 * se,
+         covers = lo <= mu & hi >= mu)
+ggplot(cis, aes(y = study, x = mean, xmin = lo, xmax = hi, colour = covers)) +
+  geom_pointrange(size = 0.2) +
+  geom_vline(xintercept = mu, linetype = 2) +
+  scale_colour_manual(values = c(`TRUE` = "grey40", `FALSE` = red), guide = "none") +
+  labs(x = "Reaction time (ms)", y = "Study")
+```
+
+Each line: one study and its interval. Dashed: the true $\mu$. Red: the `{r} sum(!cis$covers)` intervals of 50 that miss it.
+
+. . .
+
+A **ring toss**: $\mu$ is a fixed peg we cannot see, each study throws a ring (its interval). About 95% of the throws land around the peg. **Our** ring caught it or not: we cannot know which, so we say 95% *confident*.
+
+See it: [Seeing Theory, Confidence interval](https://seeing-theory.brown.edu/frequentist-inference/index.html#section2), [R Psychologist](https://rpsychologist.com/d3/ci/)
+
+## Your turn: true or false? {style="font-size: 0.8em;"}
+
+A study finds a 95% CI from 480 to 560 ms.
+
+a. There is a 95% probability that $\mu$ is between 480 and 560.
+b. 95% of the people have reaction times between 480 and 560.
+c. If many labs repeated the study, about 95% of their intervals would contain $\mu$.
+
+. . .
+
+a. **False**: the peg does not move. Our ring either caught it or not.
+b. **False**: that is about single people, their spread (the SD). The CI is about the **mean**.
+c. **True**: that is what 95% describes, the method.
+
+# Small samples {background="#9B0014"}
+
+## Why not exactly 1.96? {style="font-size: 0.8em;"}
+
+1.96 assumes we know $\sigma$. We only have $s$, estimated from the same few people: a bit more uncertainty, so a slightly **larger multiplier**. It comes from **Student's t** distribution.
+
+```{r}
+#| fig-height: 2.8
+tibble(n = 5:50, mult = qt(0.975, df = n - 1)) |>
+  ggplot(aes(x = n, y = mult)) +
+  geom_line(linewidth = 1) +
+  geom_hline(yintercept = 1.96, linetype = 2, colour = red) +
+  labs(x = "People in the study", y = "Multiplier")
+```
+
+Small studies: a larger multiplier, a wider interval. Large studies: almost 1.96 (dashed line).
+
+## `t.test()` does it for you {style="font-size: 0.8em;"}
+
+The same study of 20 people (`x`):
+
+```{r}
+#| echo: TRUE
+mean(x) + c(-1, 1) * 1.96 * se     # by hand, with 1.96
+t.test(x)$conf.int                  # with Student's t
+```
+
+A bit wider, as it should be. From now on: `t.test(x)$conf.int` for the 95% CI of a mean.
+
+## Wider or narrower? {style="font-size: 0.8em;"}
+
+:::: {.columns}
+::: {.column width="50%"}
+```{r}
+#| fig-height: 3.4
+#| fig-width: 5
+lev <- tibble(level = c("90%", "95%", "99%"),
+              lo = c(t.test(x, conf.level = 0.90)$conf.int[1],
+                     t.test(x, conf.level = 0.95)$conf.int[1],
+                     t.test(x, conf.level = 0.99)$conf.int[1]),
+              hi = c(t.test(x, conf.level = 0.90)$conf.int[2],
+                     t.test(x, conf.level = 0.95)$conf.int[2],
+                     t.test(x, conf.level = 0.99)$conf.int[2]))
+ggplot(lev, aes(y = level, x = mean(x), xmin = lo, xmax = hi)) +
+  geom_pointrange(linewidth = 1.2) +
+  labs(title = "One study, three levels", x = "Reaction time (ms)", y = NULL)
+```
+
+More confidence: a **bigger ring**.
+:::
+::: {.column width="50%"}
+```{r}
+#| fig-height: 3.4
+#| fig-width: 5
+set.seed(12)
+ci10 <- t.test(sample(pop, 10, replace = TRUE))$conf.int
+ci80 <- t.test(sample(pop, 80, replace = TRUE))$conf.int
+sizes <- tibble(n = c("10 people", "80 people"),
+                lo = c(ci10[1], ci80[1]), hi = c(ci10[2], ci80[2]))
+ggplot(sizes, aes(y = n, x = (lo + hi) / 2, xmin = lo, xmax = hi)) +
+  geom_pointrange(linewidth = 1.2) +
+  geom_vline(xintercept = mu, linetype = 2) +
+  labs(title = "95% CI, two study sizes", x = "Reaction time (ms)", y = NULL)
+```
+
+More people: a **narrower** interval.
+:::
+::::
+
+Other levels: `t.test(x, conf.level = 0.99)`.
+
+# A proportion {background="#9B0014"}
+
+## CI for a proportion {style="font-size: 0.8em;"}
+
+The same idea for a proportion: a range of plausible values around the estimate.
+
+36 of 60 people answer "yes": the estimate is 36 / 60 = 0.6.
+
+```{r}
+#| echo: TRUE
+binom.test(36, 60)$conf.int
+```
+
+```{r}
+ci_p <- binom.test(36, 60)$conf.int
+```
+
+The proportion of "yes" in everyone is plausibly between `{r} round(ci_p[1], 2)` and `{r} round(ci_p[2], 2)`.
+
+# Two groups {background="#9B0014"}
+
+## Two independent groups {style="font-size: 0.8em;"}
+
+Reaction times of two different groups of people. How large is the **difference** of the means?
+
+```{r}
+#| echo: TRUE
+group_a <- c(612, 580, 655, 701, 590, 640, 622)
+group_b <- c(523, 488, 610, 455, 502, 547, 591, 470)
+mean(group_a) - mean(group_b)
+t.test(group_a, group_b)$conf.int
+```
+
+```{r}
+#| fig-height: 1.6
+#| fig-width: 7
+tibble(time = c(group_a, group_b),
+       group = rep(c("a", "b"), c(length(group_a), length(group_b)))) |>
+  ggplot(aes(x = time, y = group)) +
+  geom_point(size = 3, alpha = 0.6) +
+  labs(x = "Reaction time (ms)", y = NULL)
+```
+
+The CI does not contain **0**: the groups really seem to differ.
+
+## Paired data {style="font-size: 0.8em;"}
+
+The **same** 6 people, measured before and after. Look at the **change** of each person.
+
+:::: {.columns}
+::: {.column width="60%"}
+```{r}
+#| echo: TRUE
+before <- c(523, 488, 610, 455, 502, 547)
+after  <- c(498, 470, 590, 447, 480, 525)
+after - before
+t.test(after - before)$conf.int
+```
+:::
+::: {.column width="40%"}
+```{r}
+#| fig-height: 3.8
+#| fig-width: 4
+tibble(person = rep(1:6, 2), time = c(before, after),
+       when = factor(rep(c("before", "after"), each = 6), levels = c("before", "after"))) |>
+  ggplot(aes(x = when, y = time, group = person)) +
+  geom_line() + geom_point(size = 2.5) +
+  labs(x = NULL, y = "Reaction time (ms)")
+```
+
+Everyone gets a bit faster.
+:::
+::::
+
+`t.test(after, before, paired = TRUE)` gives the same interval.
+
+## Ignoring the pairing {style="font-size: 0.8em;"}
+
+```{r}
+#| echo: TRUE
+t.test(after, before)$conf.int                   # wrong
+t.test(after, before, paired = TRUE)$conf.int    # right
+```
+
+As two groups, the large differences **between** people hide the small change **within** each person. The interval is much wider, and contains 0.
+
+Pairing compares each person with themselves.
+
+## Many values per person {style="font-size: 0.8em;"}
+
+10 trials from each of 25 people are **not** 250 independent values: trials of the same person are alike.
+
+- Treated as 250: the SE is too small, the CI too narrow, we are too sure.
+- Simple fix: **one value per person**, for example their mean. Then a CI from the 25 people.
+
+# Reporting {background="#9B0014"}
+
+## Reporting {style="font-size: 0.8em;"}
+
+```{r}
+ci <- t.test(x)
+```
+
+The same study of 20 people (`x`), written with inline code:
+
+> Mean reaction time was `{r} round(mean(x))` ms (95% CI `{r} round(ci$conf.int[1])` to `{r} round(ci$conf.int[2])`, *n* = 20).
+
+- Report the **estimate**, the **CI** and $n$.
+- Error bars in a plot: say whether they show the SD, the SE or a CI.
+
+## Summary {style="font-size: 0.8em;"}
+
+| Task | Function |
+|---|---|
+| CI for a mean | `t.test(x)$conf.int` |
+| other levels | `t.test(x, conf.level = 0.99)$conf.int` |
+| CI for a proportion | `binom.test(k, n)$conf.int` |
+| CI for a difference, two groups | `t.test(x, y)$conf.int` |
+| CI for a difference, paired | `t.test(x, y, paired = TRUE)$conf.int` |
+
+All common tests on one page: [cheat sheet](https://lindeloev.github.io/tests-as-linear/linear_tests_cheat_sheet.pdf) from Lindeløv, [*Common statistical tests are linear models*](https://lindeloev.github.io/tests-as-linear/).
+
+# Hands-on {background="#9B0014"}
+
+## Practice
+
+- Connect to [https://giuseppealfonzetti.github.io/s4ns-A/](https://giuseppealfonzetti.github.io/s4ns-A/)
+- Click on the "Exercises" link for today's class.
