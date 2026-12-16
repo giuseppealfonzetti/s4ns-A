@@ -40,6 +40,83 @@
     ]
   },
   {
+    "objectID": "sessions/05-estimation/exercises.html",
+    "href": "sessions/05-estimation/exercises.html",
+    "title": "Session 5: Exercises",
+    "section": "",
+    "text": "Data (save into data/ in your project, if not there yet): trial.rds"
+  },
+  {
+    "objectID": "sessions/05-estimation/exercises.html#setup-an-r-script",
+    "href": "sessions/05-estimation/exercises.html#setup-an-r-script",
+    "title": "Session 5: Exercises",
+    "section": "Setup: an R script",
+    "text": "Setup: an R script\n\nOpen your course project. File &gt; New File &gt; R Script, save it as session5.R.\nPut these lines at the top and run them. base keeps the first occasion, before the week: one row per person.\n\n\nlibrary(tidyverse)\nlibrary(here)\nset.seed(2026)\ntrial &lt;- read_rds(here(\"data\", \"trial.rds\"))\nbase &lt;- filter(trial, occasion == 0)\n\n\nAnswer every exercise in the script, one block of lines per step."
+  },
+  {
+    "objectID": "sessions/05-estimation/exercises.html#happiness-before-the-week",
+    "href": "sessions/05-estimation/exercises.html#happiness-before-the-week",
+    "title": "Session 5: Exercises",
+    "section": "1. Happiness before the week",
+    "text": "1. Happiness before the week\n\nSave the scores, x &lt;- base$happiness, and their number, n &lt;- length(x). Compute mean(x), sd(x) and the standard error, se &lt;- sd(x) / sqrt(n).\nThe 95% CI by hand, with 1.96: mean(x) + c(-1, 1) * 1.96 * se.\nNow with t.test(x)$conf.int. Which interval is wider? By a lot or a little? Why?"
+  },
+  {
+    "objectID": "sessions/05-estimation/exercises.html#more-or-less-confidence",
+    "href": "sessions/05-estimation/exercises.html#more-or-less-confidence",
+    "title": "Session 5: Exercises",
+    "section": "2. More or less confidence",
+    "text": "2. More or less confidence\n\nThe 90% CI: t.test(x, conf.level = 0.90)$conf.int. Then the 99% CI.\nCompare them with the 95% CI of exercise 1. Which interval is the widest? Why?"
+  },
+  {
+    "objectID": "sessions/05-estimation/exercises.html#a-small-study",
+    "href": "sessions/05-estimation/exercises.html#a-small-study",
+    "title": "Session 5: Exercises",
+    "section": "3. A small study",
+    "text": "3. A small study\nTreat the 295 people as everyone, with true mean mu &lt;- mean(base$happiness).\n\nA study with only 12 of these people: small &lt;- sample(base$happiness, 12, replace = TRUE).\nIts 95% CI, ci_small &lt;- t.test(small)$conf.int, and its width, the upper minus the lower limit: ci_small[2] - ci_small[1].\nThe same for all 295 people: ci_all &lt;- t.test(x)$conf.int, and its width. How many times wider is the small one?\nIs mu inside your small interval?"
+  },
+  {
+    "objectID": "sessions/05-estimation/exercises.html#does-95-mean-95",
+    "href": "sessions/05-estimation/exercises.html#does-95-mean-95",
+    "title": "Session 5: Exercises",
+    "section": "4. Does 95% mean 95%?",
+    "text": "4. Does 95% mean 95%?\nThis function runs one small study and says whether its 95% CI contains mu (from exercise 3):\n\ncovers &lt;- function() {\n  small &lt;- sample(base$happiness, 12, replace = TRUE)\n  ci &lt;- t.test(small)$conf.int\n  ci[1] &lt;= mu & ci[2] &gt;= mu\n}\n\n\nRun covers() a few times. TRUE or FALSE?\nRun it 1000 times: results &lt;- replicate(1000, covers()). The proportion of intervals that contain mu is mean(results). Close to 0.95?"
+  },
+  {
+    "objectID": "sessions/05-estimation/exercises.html#possible-depression",
+    "href": "sessions/05-estimation/exercises.html#possible-depression",
+    "title": "Session 5: Exercises",
+    "section": "5. Possible depression",
+    "text": "5. Possible depression\nOn this questionnaire, a depression score of 16 or more suggests possible depression.\n\nHow many people in base score 16 or more? k &lt;- sum(base$depression &gt;= 16). The proportion: p_hat &lt;- k / n (n from exercise 1).\nIts 95% CI: ci_p &lt;- binom.test(k, n)$conf.int. Write one sentence on what it says."
+  },
+  {
+    "objectID": "sessions/05-estimation/exercises.html#a-small-count",
+    "href": "sessions/05-estimation/exercises.html#a-small-count",
+    "title": "Session 5: Exercises",
+    "section": "6. A small count",
+    "text": "6. A small count\nA small study finds 2 of 25 people scoring 16 or more.\n\nThe proportion, and its 95% CI: ci_25 &lt;- binom.test(2, 25)$conf.int.\nIts width, ci_25[2] - ci_25[1], against the one of exercise 5. Why so different?"
+  },
+  {
+    "objectID": "sessions/05-estimation/exercises.html#women-and-men",
+    "href": "sessions/05-estimation/exercises.html#women-and-men",
+    "title": "Session 5: Exercises",
+    "section": "7. Women and men",
+    "text": "7. Women and men\n\nHappiness before the week for each group: women &lt;- base$happiness[base$sex == \"female\"] and men &lt;- base$happiness[base$sex == \"male\"].\nThe mean of each group, and the difference.\nThe 95% CI for the difference: ci_sex &lt;- t.test(women, men)$conf.int. Does it contain 0? What does that say?\nHow many women and how many men? length(women), length(men).\nThe 95% CI of each mean: ci_women &lt;- t.test(women)$conf.int, and the same for ci_men. Which is wider, and why? Compare their widths with the width of ci_sex."
+  },
+  {
+    "objectID": "sessions/05-estimation/exercises.html#did-happiness-change-after-the-week",
+    "href": "sessions/05-estimation/exercises.html#did-happiness-change-after-the-week",
+    "title": "Session 5: Exercises",
+    "section": "8. Did happiness change after the week?",
+    "text": "8. Did happiness change after the week?\nThe same people, before (occasion 0) and right after the week (occasion 1): paired data. Make one row per person, with both scores:\n\nwide &lt;- trial |&gt;\n  filter(occasion %in% c(0, 1)) |&gt;\n  select(id, occasion, happiness) |&gt;\n  pivot_wider(names_from = occasion, values_from = happiness, names_prefix = \"occ\") |&gt;\n  drop_na()\n\ndrop_na() keeps only the people with both scores.\n\nHow many people? nrow(wide).\nThe change of each person: change &lt;- wide$occ1 - wide$occ0. Its mean?\nThe 95% CI for the mean change: ci_paired &lt;- t.test(change)$conf.int. Does it contain 0?\nNow, wrongly, as two independent groups: ci_indep &lt;- t.test(wide$occ1, wide$occ0)$conf.int. Which interval is wider? Why?"
+  },
+  {
+    "objectID": "sessions/05-estimation/exercises.html#all-the-rows",
+    "href": "sessions/05-estimation/exercises.html#all-the-rows",
+    "title": "Session 5: Exercises",
+    "section": "9. All the rows",
+    "text": "9. All the rows\ntrial has up to 6 rows per person, one per occasion.\n\nHow many rows? How many people? nrow(trial), and n_distinct(trial$id) counts the different ids.\nThe 95% CI using all the rows, ci_rows &lt;- t.test(trial$happiness)$conf.int, and its width.\nOne value per person: per_person &lt;- trial |&gt; group_by(id) |&gt; summarise(happiness = mean(happiness)). Its 95% CI, ci_people &lt;- t.test(per_person$happiness)$conf.int, and its width.\nWhy is the interval from all the rows too narrow?"
+  },
+  {
     "objectID": "sessions/04-probability/slides.html#today",
     "href": "sessions/04-probability/slides.html#today",
     "title": "Probability and sampling",
@@ -954,7 +1031,7 @@
     "href": "index.html",
     "title": "Statistics for Neuroscience - Level A",
     "section": "",
-    "text": "#\nDate\nTime\nTopic\nSlides\nExercises\nSolutions\n\n\n\n\n1\nMon 23/11\n10:30–12:30\nIntroduction to R and Quarto\nSlides\nExercises\nSolutions\n\n\n2\nThu 26/11\n10:30–12:30\nData manipulation\nSlides\nExercises\nSolutions\n\n\n3\nMon 30/11\n10:30–12:30\nVisualisation and EDA\nSlides\nExercises\nSolutions\n\n\n4\nWed 02/12\n14:30–16:30\nProbability and sampling\nSlides\nExercises\nSolutions\n\n\n5\nThu 17/12\n10:30–12:30\nEstimation and confidence intervals\n\n\n\n\n\n6\nMon 21/12\n10:30–12:30\nHypothesis testing\n\n\n\n\n\n7\nWed 13/01\n14:30–17:30\nLinear models\n\n\n\n\n\n\n\nAcknowledgements\nBuilds on previous editions from Giovanni Saraceno (giovsaraceno/Statistics_for_Neuroscience) and Angela Andreella (angeella/PNC).",
+    "text": "#\nDate\nTime\nTopic\nSlides\nExercises\nSolutions\n\n\n\n\n1\nMon 23/11\n10:30–12:30\nIntroduction to R and Quarto\nSlides\nExercises\nSolutions\n\n\n2\nThu 26/11\n10:30–12:30\nData manipulation\nSlides\nExercises\nSolutions\n\n\n3\nMon 30/11\n10:30–12:30\nVisualisation and EDA\nSlides\nExercises\nSolutions\n\n\n4\nWed 02/12\n14:30–16:30\nProbability and sampling\nSlides\nExercises\nSolutions\n\n\n5\nThu 17/12\n10:30–12:30\nEstimation and confidence intervals\nSlides\nExercises\n\n\n\n6\nMon 21/12\n10:30–12:30\nHypothesis testing\n\n\n\n\n\n7\nWed 13/01\n14:30–17:30\nLinear models\n\n\n\n\n\n\n\nAcknowledgements\nBuilds on previous editions from Giovanni Saraceno (giovsaraceno/Statistics_for_Neuroscience) and Angela Andreella (angeella/PNC).",
     "crumbs": [
       "Schedule"
     ]
@@ -1694,5 +1771,131 @@
     "title": "Session 4: Solutions",
     "section": "7. The standard error",
     "text": "7. The standard error\n\nmean(one)\n\n[1] 15.5625\n\nsd(one)\n\n[1] 11.34883\n\nsd(one) / sqrt(16)\n\n[1] 2.837206\n\nse &lt;- function(x) sd(x) / sqrt(length(x))\nse(one)\n\n[1] 2.837206\n\nsigma / sqrt(16)\n\n[1] 2.698882\n\nbig &lt;- sample(base$depression, 64, replace = TRUE)\nse(big)\n\n[1] 1.541022\n\n\nFrom one sample of 16, the estimated SE is 2.8, close to the true 2.7. With 64 people it is 1.5, about half: four times the people, half the SE.\n\none &lt;- sample(base$depression, 16, replace = TRUE)\nse(one)\n\n[1] 2.373245\n\n\nA new sample gives a new estimate, 2.4, since sd(one) also changes from sample to sample. But it is usually in the right range: one study is enough to estimate how precise its mean is."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#today",
+    "href": "sessions/05-estimation/slides.html#today",
+    "title": "Estimation and confidence intervals",
+    "section": "Today",
+    "text": "Today\nSession 4: a sample mean \\bar x changes from sample to sample.\nToday: from one sample, a range of plausible values for \\mu.\n\nthe confidence interval (CI) for a mean;\nwhat “95%” really means;\nCIs for a proportion, for two groups, for paired data;\nhow to report them."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#our-made-up-population",
+    "href": "sessions/05-estimation/slides.html#our-made-up-population",
+    "title": "Estimation and confidence intervals",
+    "section": "Our made-up population",
+    "text": "Our made-up population\nAs in session 4, we make up a population, so that we know the truth:\n\nset.seed(4)\npop &lt;- rnorm(100000, mean = 500, sd = 100)   # reaction times (ms)\nmu &lt;- mean(pop)\nmu\n\n[1] 499.9796\n\n\n\npop is our everyone (100000 people), and \\mu (dashed line) the true mean. In real life we never see them."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#recall-the-sampling-distribution",
+    "href": "sessions/05-estimation/slides.html#recall-the-sampling-distribution",
+    "title": "Estimation and confidence intervals",
+    "section": "Recall: the sampling distribution",
+    "text": "Recall: the sampling distribution\n5000 studies of 20 people from pop, each with its mean:\n\nmeans &lt;- replicate(5000, mean(sample(pop, 20, replace = TRUE)))\n\n\nThe means fall around \\mu (dashed line). 95% of them (red) are within 1.96 SE of \\mu: the 1.96 of session 4."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#turn-it-around",
+    "href": "sessions/05-estimation/slides.html#turn-it-around",
+    "title": "Estimation and confidence intervals",
+    "section": "Turn it around",
+    "text": "Turn it around\nIf \\bar x is within 1.96 SE of \\mu, then \\mu is within 1.96 SE of \\bar x.\n\nEach study: its \\bar x (dot), plus or minus 1.96 SE (bar). A and B catch \\mu (dashed line); C is too far and misses it.\n\n\\bar x \\pm 1.96 \\times SE is the 95% confidence interval for \\mu."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#a-ci-by-hand",
+    "href": "sessions/05-estimation/slides.html#a-ci-by-hand",
+    "title": "Estimation and confidence intervals",
+    "section": "A CI by hand",
+    "text": "A CI by hand\nOne study: 20 people from pop.\n\nset.seed(11)\nx &lt;- sample(pop, 20, replace = TRUE)\nse &lt;- sd(x) / sqrt(20)\nmean(x)\n\n[1] 464.1636\n\nmean(x) + c(-1, 1) * 1.96 * se\n\n[1] 420.1483 508.1788\n\n\nc(-1, 1): the lower and the upper limit in one line.\n\nHere we know the truth, \\mu = 500. Is it in the interval? In a real study we never know."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#many-studies-many-intervals",
+    "href": "sessions/05-estimation/slides.html#many-studies-many-intervals",
+    "title": "Estimation and confidence intervals",
+    "section": "Many studies, many intervals",
+    "text": "Many studies, many intervals\n\nEach line: one study and its interval. Dashed: the true \\mu. Red: the 2 intervals of 50 that miss it.\n\nA ring toss: \\mu is a fixed peg we cannot see, each study throws a ring (its interval). About 95% of the throws land around the peg. Our ring caught it or not: we cannot know which, so we say 95% confident.\nSee it: Seeing Theory, Confidence interval, R Psychologist"
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#your-turn-true-or-false",
+    "href": "sessions/05-estimation/slides.html#your-turn-true-or-false",
+    "title": "Estimation and confidence intervals",
+    "section": "Your turn: true or false?",
+    "text": "Your turn: true or false?\nA study finds a 95% CI from 480 to 560 ms.\n\nThere is a 95% probability that \\mu is between 480 and 560.\n95% of the people have reaction times between 480 and 560.\nIf many labs repeated the study, about 95% of their intervals would contain \\mu.\n\n\n\nFalse: the peg does not move. Our ring either caught it or not.\nFalse: that is about single people, their spread (the SD). The CI is about the mean.\nTrue: that is what 95% describes, the method."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#why-not-exactly-1.96",
+    "href": "sessions/05-estimation/slides.html#why-not-exactly-1.96",
+    "title": "Estimation and confidence intervals",
+    "section": "Why not exactly 1.96?",
+    "text": "Why not exactly 1.96?\n1.96 assumes we know \\sigma. We only have s, estimated from the same few people: a bit more uncertainty, so a slightly larger multiplier. It comes from Student’s t distribution.\n\nSmall studies: a larger multiplier, a wider interval. Large studies: almost 1.96 (dashed line)."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#t.test-does-it-for-you",
+    "href": "sessions/05-estimation/slides.html#t.test-does-it-for-you",
+    "title": "Estimation and confidence intervals",
+    "section": "t.test() does it for you",
+    "text": "t.test() does it for you\nThe same study of 20 people (x):\n\nmean(x) + c(-1, 1) * 1.96 * se     # by hand, with 1.96\n\n[1] 420.1483 508.1788\n\nt.test(x)$conf.int                  # with Student's t\n\n[1] 417.1610 511.1661\nattr(,\"conf.level\")\n[1] 0.95\n\n\nA bit wider, as it should be. From now on: t.test(x)$conf.int for the 95% CI of a mean."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#wider-or-narrower",
+    "href": "sessions/05-estimation/slides.html#wider-or-narrower",
+    "title": "Estimation and confidence intervals",
+    "section": "Wider or narrower?",
+    "text": "Wider or narrower?\n\n\n\n\n\n\n\n\n\n\n\nMore confidence: a bigger ring.\n\n\n\n\n\n\n\n\n\n\nMore people: a narrower interval.\n\nOther levels: t.test(x, conf.level = 0.99)."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#ci-for-a-proportion",
+    "href": "sessions/05-estimation/slides.html#ci-for-a-proportion",
+    "title": "Estimation and confidence intervals",
+    "section": "CI for a proportion",
+    "text": "CI for a proportion\nThe same idea for a proportion: a range of plausible values around the estimate.\n36 of 60 people answer “yes”: the estimate is 36 / 60 = 0.6.\n\nbinom.test(36, 60)$conf.int\n\n[1] 0.4654054 0.7243784\nattr(,\"conf.level\")\n[1] 0.95\n\n\nThe proportion of “yes” in everyone is plausibly between 0.47 and 0.72."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#two-independent-groups",
+    "href": "sessions/05-estimation/slides.html#two-independent-groups",
+    "title": "Estimation and confidence intervals",
+    "section": "Two independent groups",
+    "text": "Two independent groups\nReaction times of two different groups of people. How large is the difference of the means?\n\ngroup_a &lt;- c(612, 580, 655, 701, 590, 640, 622)\ngroup_b &lt;- c(523, 488, 610, 455, 502, 547, 591, 470)\nmean(group_a) - mean(group_b)\n\n[1] 105.3214\n\nt.test(group_a, group_b)$conf.int\n\n[1]  50.7793 159.8636\nattr(,\"conf.level\")\n[1] 0.95\n\n\n\nThe CI does not contain 0: the groups really seem to differ."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#paired-data",
+    "href": "sessions/05-estimation/slides.html#paired-data",
+    "title": "Estimation and confidence intervals",
+    "section": "Paired data",
+    "text": "Paired data\nThe same 6 people, measured before and after. Look at the change of each person.\n\n\n\nbefore &lt;- c(523, 488, 610, 455, 502, 547)\nafter  &lt;- c(498, 470, 590, 447, 480, 525)\nafter - before\n\n[1] -25 -18 -20  -8 -22 -22\n\nt.test(after - before)$conf.int\n\n[1] -25.40765 -12.92569\nattr(,\"conf.level\")\n[1] 0.95\n\n\n\n\n\n\n\n\n\n\n\n\nEveryone gets a bit faster.\n\nt.test(after, before, paired = TRUE) gives the same interval."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#ignoring-the-pairing",
+    "href": "sessions/05-estimation/slides.html#ignoring-the-pairing",
+    "title": "Estimation and confidence intervals",
+    "section": "Ignoring the pairing",
+    "text": "Ignoring the pairing\n\nt.test(after, before)$conf.int                   # wrong\n\n[1] -86.32354  47.99021\nattr(,\"conf.level\")\n[1] 0.95\n\nt.test(after, before, paired = TRUE)$conf.int    # right\n\n[1] -25.40765 -12.92569\nattr(,\"conf.level\")\n[1] 0.95\n\n\nAs two groups, the large differences between people hide the small change within each person. The interval is much wider, and contains 0.\nPairing compares each person with themselves."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#many-values-per-person",
+    "href": "sessions/05-estimation/slides.html#many-values-per-person",
+    "title": "Estimation and confidence intervals",
+    "section": "Many values per person",
+    "text": "Many values per person\n10 trials from each of 25 people are not 250 independent values: trials of the same person are alike.\n\nTreated as 250: the SE is too small, the CI too narrow, we are too sure.\nSimple fix: one value per person, for example their mean. Then a CI from the 25 people."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#reporting-1",
+    "href": "sessions/05-estimation/slides.html#reporting-1",
+    "title": "Estimation and confidence intervals",
+    "section": "Reporting",
+    "text": "Reporting\nThe same study of 20 people (x), written with inline code:\n\nMean reaction time was 464 ms (95% CI 417 to 511, n = 20).\n\n\nReport the estimate, the CI and n.\nError bars in a plot: say whether they show the SD, the SE or a CI."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#summary",
+    "href": "sessions/05-estimation/slides.html#summary",
+    "title": "Estimation and confidence intervals",
+    "section": "Summary",
+    "text": "Summary\n\n\n\nTask\nFunction\n\n\n\n\nCI for a mean\nt.test(x)$conf.int\n\n\nother levels\nt.test(x, conf.level = 0.99)$conf.int\n\n\nCI for a proportion\nbinom.test(k, n)$conf.int\n\n\nCI for a difference, two groups\nt.test(x, y)$conf.int\n\n\nCI for a difference, paired\nt.test(x, y, paired = TRUE)$conf.int\n\n\n\nAll common tests on one page: cheat sheet from Lindeløv, Common statistical tests are linear models."
+  },
+  {
+    "objectID": "sessions/05-estimation/slides.html#practice",
+    "href": "sessions/05-estimation/slides.html#practice",
+    "title": "Estimation and confidence intervals",
+    "section": "Practice",
+    "text": "Practice\n\nConnect to https://giuseppealfonzetti.github.io/s4ns-A/\nClick on the “Exercises” link for today’s class."
   }
 ]
