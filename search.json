@@ -1819,7 +1819,7 @@
     "href": "sessions/05-estimation/slides.html#your-turn-true-or-false",
     "title": "Estimation and confidence intervals",
     "section": "Your turn: true or false?",
-    "text": "Your turn: true or false?\nA study finds a 95% CI from 480 to 560 ms.\n\nThere is a 95% probability that \\mu is between 480 and 560.\n95% of the people have reaction times between 480 and 560.\nIf many labs repeated the study, about 95% of their intervals would contain \\mu.\n\n\n\nFalse: the peg does not move. Our ring either caught it or not.\nFalse: that is about single people, their spread (the SD). The CI is about the mean.\nTrue: that is what 95% describes, the method."
+    "text": "Your turn: true or false?\nA study finds a 95% CI from 480 to 560 ms.\n\nThere is a 95% probability that \\mu is between 480 and 560.\n95% of the people have reaction times between 480 and 560.\nIf many labs repeated the study, about 95% of their intervals would contain \\mu."
   },
   {
     "objectID": "sessions/05-estimation/slides.html#why-not-exactly-1.96",
@@ -1840,28 +1840,28 @@
     "href": "sessions/05-estimation/slides.html#wider-or-narrower",
     "title": "Estimation and confidence intervals",
     "section": "Wider or narrower?",
-    "text": "Wider or narrower?\n\n\n\n\n\n\n\n\n\n\n\nMore confidence: a bigger ring.\n\n\n\n\n\n\n\n\n\n\nMore people: a narrower interval.\n\nOther levels: t.test(x, conf.level = 0.99)."
+    "text": "Wider or narrower?\n\n\n\n\n\n\n\n\n\n\n\nHigher confidence, larger interval.\n\n\n\n\n\n\n\n\n\n\nMore people, a narrower interval.\n\nOther levels: t.test(x, conf.level = 0.99)."
   },
   {
     "objectID": "sessions/05-estimation/slides.html#ci-for-a-proportion",
     "href": "sessions/05-estimation/slides.html#ci-for-a-proportion",
     "title": "Estimation and confidence intervals",
     "section": "CI for a proportion",
-    "text": "CI for a proportion\nThe same idea for a proportion: a range of plausible values around the estimate.\n36 of 60 people answer “yes”: the estimate is 36 / 60 = 0.6.\n\nbinom.test(36, 60)$conf.int\n\n[1] 0.4654054 0.7243784\nattr(,\"conf.level\")\n[1] 0.95\n\n\nThe proportion of “yes” in everyone is plausibly between 0.47 and 0.72."
+    "text": "CI for a proportion\nThe same idea for a proportion: a range of plausible values around the estimate.\n36 of 60 people answer “yes”. The point estimate is 36 / 60.\n\nbinom.test(36, 60)$conf.int\n\n[1] 0.4654054 0.7243784\nattr(,\"conf.level\")\n[1] 0.95"
   },
   {
     "objectID": "sessions/05-estimation/slides.html#two-independent-groups",
     "href": "sessions/05-estimation/slides.html#two-independent-groups",
     "title": "Estimation and confidence intervals",
     "section": "Two independent groups",
-    "text": "Two independent groups\nReaction times of two different groups of people. How large is the difference of the means?\n\ngroup_a &lt;- c(612, 580, 655, 701, 590, 640, 622)\ngroup_b &lt;- c(523, 488, 610, 455, 502, 547, 591, 470)\nmean(group_a) - mean(group_b)\n\n[1] 105.3214\n\nt.test(group_a, group_b)$conf.int\n\n[1]  50.7793 159.8636\nattr(,\"conf.level\")\n[1] 0.95\n\n\n\nThe CI does not contain 0: the groups really seem to differ."
+    "text": "Two independent groups\nReaction times of two different groups of people. How large is the difference of the means?\n\ngroup_a &lt;- c(612, 580, 655, 701, 590, 640, 622)\ngroup_b &lt;- c(523, 488, 610, 455, 502, 547, 591, 470)\nmean(group_a) - mean(group_b)\n\n[1] 105.3214\n\nt.test(group_a, group_b)$conf.int\n\n[1]  50.7793 159.8636\nattr(,\"conf.level\")\n[1] 0.95\n\n\n\nThe CI does not contain 0. Thus, the groups seem to differ."
   },
   {
     "objectID": "sessions/05-estimation/slides.html#paired-data",
     "href": "sessions/05-estimation/slides.html#paired-data",
     "title": "Estimation and confidence intervals",
     "section": "Paired data",
-    "text": "Paired data\nThe same 6 people, measured before and after. Look at the change of each person.\n\n\n\nbefore &lt;- c(523, 488, 610, 455, 502, 547)\nafter  &lt;- c(498, 470, 590, 447, 480, 525)\nafter - before\n\n[1] -25 -18 -20  -8 -22 -22\n\nt.test(after - before)$conf.int\n\n[1] -25.40765 -12.92569\nattr(,\"conf.level\")\n[1] 0.95\n\n\n\n\n\n\n\n\n\n\n\n\nEveryone gets a bit faster.\n\nt.test(after, before, paired = TRUE) gives the same interval."
+    "text": "Paired data\nThe same 6 people, measured before and after. Look at the change of each person.\n\n\n\nbefore &lt;- c(523, 488, 610, 455, 502, 547)\nafter  &lt;- c(498, 470, 590, 447, 480, 525)\nafter - before\n\n[1] -25 -18 -20  -8 -22 -22\n\nt.test(after, before, paired = TRUE)$conf.int\n\n[1] -25.40765 -12.92569\nattr(,\"conf.level\")\n[1] 0.95\n\n\n\n\n\n\n\n\n\n\n\n\nEveryone gets a bit faster."
   },
   {
     "objectID": "sessions/05-estimation/slides.html#ignoring-the-pairing",
@@ -1871,18 +1871,11 @@
     "text": "Ignoring the pairing\n\nt.test(after, before)$conf.int                   # wrong\n\n[1] -86.32354  47.99021\nattr(,\"conf.level\")\n[1] 0.95\n\nt.test(after, before, paired = TRUE)$conf.int    # right\n\n[1] -25.40765 -12.92569\nattr(,\"conf.level\")\n[1] 0.95\n\n\nAs two groups, the large differences between people hide the small change within each person. The interval is much wider, and contains 0.\nPairing compares each person with themselves."
   },
   {
-    "objectID": "sessions/05-estimation/slides.html#many-values-per-person",
-    "href": "sessions/05-estimation/slides.html#many-values-per-person",
-    "title": "Estimation and confidence intervals",
-    "section": "Many values per person",
-    "text": "Many values per person\n10 trials from each of 25 people are not 250 independent values: trials of the same person are alike.\n\nTreated as 250: the SE is too small, the CI too narrow, we are too sure.\nSimple fix: one value per person, for example their mean. Then a CI from the 25 people."
-  },
-  {
     "objectID": "sessions/05-estimation/slides.html#reporting-1",
     "href": "sessions/05-estimation/slides.html#reporting-1",
     "title": "Estimation and confidence intervals",
     "section": "Reporting",
-    "text": "Reporting\nThe same study of 20 people (x), written with inline code:\n\nMean reaction time was 464 ms (95% CI 417 to 511, n = 20).\n\n\nReport the estimate, the CI and n.\nError bars in a plot: say whether they show the SD, the SE or a CI."
+    "text": "Reporting\n\nMean reaction time was 464 ms (95% CI 417 to 511, n = 20).\n\n\nReport the estimate, the CI and n.\nError bars in a plot: say whether they show the SD, the SE or a CI."
   },
   {
     "objectID": "sessions/05-estimation/slides.html#summary",
