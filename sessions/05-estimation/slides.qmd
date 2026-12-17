@@ -157,11 +157,6 @@ a. There is a 95% probability that $\mu$ is between 480 and 560.
 b. 95% of the people have reaction times between 480 and 560.
 c. If many labs repeated the study, about 95% of their intervals would contain $\mu$.
 
-. . .
-
-a. **False**: the peg does not move. Our ring either caught it or not.
-b. **False**: that is about single people, their spread (the SD). The CI is about the **mean**.
-c. **True**: that is what 95% describes, the method.
 
 # Small samples {background="#9B0014"}
 
@@ -211,7 +206,7 @@ ggplot(lev, aes(y = level, x = mean(x), xmin = lo, xmax = hi)) +
   labs(title = "One study, three levels", x = "Reaction time (ms)", y = NULL)
 ```
 
-More confidence: a **bigger ring**.
+Higher confidence, larger  interval.
 :::
 ::: {.column width="50%"}
 ```{r}
@@ -228,7 +223,7 @@ ggplot(sizes, aes(y = n, x = (lo + hi) / 2, xmin = lo, xmax = hi)) +
   labs(title = "95% CI, two study sizes", x = "Reaction time (ms)", y = NULL)
 ```
 
-More people: a **narrower** interval.
+More people, a narrower interval.
 :::
 ::::
 
@@ -240,18 +235,15 @@ Other levels: `t.test(x, conf.level = 0.99)`.
 
 The same idea for a proportion: a range of plausible values around the estimate.
 
-36 of 60 people answer "yes": the estimate is 36 / 60 = 0.6.
+36 of 60 people answer "yes". The point estimate is 36 / 60.
 
 ```{r}
 #| echo: TRUE
 binom.test(36, 60)$conf.int
 ```
 
-```{r}
-ci_p <- binom.test(36, 60)$conf.int
-```
 
-The proportion of "yes" in everyone is plausibly between `{r} round(ci_p[1], 2)` and `{r} round(ci_p[2], 2)`.
+
 
 # Two groups {background="#9B0014"}
 
@@ -277,7 +269,7 @@ tibble(time = c(group_a, group_b),
   labs(x = "Reaction time (ms)", y = NULL)
 ```
 
-The CI does not contain **0**: the groups really seem to differ.
+The CI does not contain 0. Thus, the groups seem to differ.
 
 ## Paired data {style="font-size: 0.8em;"}
 
@@ -290,7 +282,7 @@ The **same** 6 people, measured before and after. Look at the **change** of each
 before <- c(523, 488, 610, 455, 502, 547)
 after  <- c(498, 470, 590, 447, 480, 525)
 after - before
-t.test(after - before)$conf.int
+t.test(after, before, paired = TRUE)$conf.int
 ```
 :::
 ::: {.column width="40%"}
@@ -308,7 +300,6 @@ Everyone gets a bit faster.
 :::
 ::::
 
-`t.test(after, before, paired = TRUE)` gives the same interval.
 
 ## Ignoring the pairing {style="font-size: 0.8em;"}
 
@@ -322,13 +313,6 @@ As two groups, the large differences **between** people hide the small change **
 
 Pairing compares each person with themselves.
 
-## Many values per person {style="font-size: 0.8em;"}
-
-10 trials from each of 25 people are **not** 250 independent values: trials of the same person are alike.
-
-- Treated as 250: the SE is too small, the CI too narrow, we are too sure.
-- Simple fix: **one value per person**, for example their mean. Then a CI from the 25 people.
-
 # Reporting {background="#9B0014"}
 
 ## Reporting {style="font-size: 0.8em;"}
@@ -337,7 +321,6 @@ Pairing compares each person with themselves.
 ci <- t.test(x)
 ```
 
-The same study of 20 people (`x`), written with inline code:
 
 > Mean reaction time was `{r} round(mean(x))` ms (95% CI `{r} round(ci$conf.int[1])` to `{r} round(ci$conf.int[2])`, *n* = 20).
 
