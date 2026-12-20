@@ -10,8 +10,8 @@ toc: false
 | 2 | Thu 26/11 | 10:30–12:30 | Data manipulation | [Slides](sessions/02-data-wrangling/slides.qmd) | [Exercises](sessions/02-data-wrangling/exercises.qmd) | [Solutions](sessions/02-data-wrangling/solutions.qmd) |
 | 3 | Mon 30/11 | 10:30–12:30 | Visualisation and EDA | [Slides](sessions/03-visualisation/slides.qmd) | [Exercises](sessions/03-visualisation/exercises.qmd) | [Solutions](sessions/03-visualisation/solutions.qmd) |
 | 4 | Wed 02/12 | 14:30–16:30 | Probability and sampling | [Slides](sessions/04-probability/slides.qmd) | [Exercises](sessions/04-probability/exercises.qmd) | [Solutions](sessions/04-probability/solutions.qmd) |
-| 5 | Thu 17/12 | 10:30–12:30 | Estimation and confidence intervals | [Slides](sessions/05-estimation/slides.qmd) | [Exercises](sessions/05-estimation/exercises.qmd) | |
-| 6 | Mon 21/12 | 10:30–12:30 | Hypothesis testing | | | |
+| 5 | Thu 17/12 | 10:30–12:30 | Estimation and confidence intervals | [Slides](sessions/05-estimation/slides.qmd) | [Exercises](sessions/05-estimation/exercises.qmd) | [Solutions](sessions/05-estimation/solutions.qmd) |
+| 6 | Mon 21/12 | 10:30–12:30 | Hypothesis testing | [Slides](sessions/06-testing/slides.qmd) | [Exercises](sessions/06-testing/exercises.qmd) | |
 | 7 | Wed 13/01 | 14:30–17:30 | Linear models | | | |
 
 ### Acknowledgements

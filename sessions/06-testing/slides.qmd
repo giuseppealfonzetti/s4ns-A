@@ -1,0 +1,650 @@
+---
+title: "Hypothesis testing"
+subtitle: "Statistics for Neuroscience A, Session 6"
+author: Giuseppe Alfonzetti
+format:
+  revealjs:
+    slide-number: true
+    incremental: false
+    footer: "Session 6: Hypothesis testing"
+    theme: ../../themes/slides_theme.scss
+    transition: convex
+    transition-speed: fast
+    html-math-method: katex
+title-slide-attributes:
+    data-background-color: "#9B0014"
+    data-footer: " "
+embed-resources: true
+highlight-style: tango
+---
+
+```{r load}
+options(width = 70)
+library(tidyverse)
+theme_set(theme_minimal(base_size = 15))
+red <- "#9B0014"
+blue <- "#2B5C8F"
+```
+
+## Today {style="font-size: 0.8em;"}
+
+Session 5 gave a **confidence interval** for a parameter. Today we test a **hypothesis** about it.
+
+1. logic of testing ($H_0$, $H_1$, statistic, null distribution, p-value, critical region),
+2. errors ($\alpha$, $\beta$), power, and misconceptions,
+3. tests for means (one-sample, two groups, paired),
+4. proportions and contingency tables,
+5. effect size, sample size planning, assumptions, and reporting.
+
+# The logic of testing {background="#9B0014"}
+
+## Back to the guesser {style="font-size: 0.8em;"}
+
+40 TRUE/FALSE questions, someone gets 26 correct answers. Could a guesser do that?
+
+- Assume a guesser answers correctly with probability $\pi = 0.5$.
+- What is the probability a guesser gets **26 or more** correct?
+
+```{r}
+#| fig-height: 2.1
+tibble(k = 0:40, prob = dbinom(k, size = 40, prob = 0.5)) |>
+  ggplot(aes(x = k, y = prob, fill = k >= 26)) +
+  geom_col() +
+  scale_fill_manual(values = c("grey65", red), guide = "none") +
+  labs(x = "Correct answers out of 40 (under guessing)", y = "Probability")
+```
+
+```{r}
+#| echo: TRUE
+#| collapse: true
+sum(dbinom(26:40, size = 40, prob = 0.5))
+```
+
+. . .
+
+That 0.04 is a **p-value**.
+
+## Formal steps {style="font-size: 0.74em;"}
+
+| Step | Meaning | Guesser example |
+|---|---|---|
+| **Null hypothesis** $H_0$ | status quo / no effect | $H_0: \pi = 0.5$ (just guessing) |
+| **Alternative** $H_1$ | claim we seek evidence for | $H_1: \pi > 0.5$ (better than guessing) |
+| **Test statistic** | sample summary with known distribution under $H_0$ | $K \sim \text{Bin}(40, 0.5)$, number correct |
+| **p-value** | probability, under $H_0$, of a statistic at least as extreme as observed | $P(K \ge 26 \mid H_0) = 0.040$ |
+
+A small p-value denotes evidence **against** $H_0$.
+
+. . .
+
+In R, `binom.test()` returns the same 0.040 (`$p.value`, like `$conf.int` in session 5).
+
+```{r}
+#| echo: TRUE
+# greater means H1 is better than guessing
+binom.test(26, 40, p = 0.5, alternative = "greater")$p.value
+```
+
+## One mean {style="font-size: 0.7em;"}
+
+Reaction times of $n = 10$ people. Is the population mean different from 500 ms?
+
+::: {.wide-table}
+| Step | Specification |
+|---|---|
+| **Null hypothesis** $H_0$ | $\mu = 500$ |
+| **Alternative** $H_1$ | $\mu \neq 500$ |
+| **Test statistic** | $T = \dfrac{\bar{X} - 500}{S / \sqrt{n}} \sim t_{n-1}$ under $H_0$ ($df = 9$) |
+| **p-value** | $P(|T| \ge |t_{\text{obs}}| \mid H_0)$ |
+
+: {tbl-colwidths="[32,68]"}
+:::
+
+```{r}
+#| echo: TRUE
+#| collapse: true
+rt <- c(523, 488, 610, 455, 502, 547, 591, 470, 512, 538)
+se <- sd(rt) / sqrt(length(rt))
+t_obs <- (mean(rt) - 500) / se
+c(mean = mean(rt), sd = sd(rt), se = se, t_obs = t_obs)
+```
+
+## The null distribution and the p-value {style="font-size: 0.8em;"}
+
+Under $H_0: \mu = 500$, $T \sim t_9$ ($df = n - 1$).
+
+```{r}
+#| fig-height: 3.3
+#| fig-width: 8.5
+pval_rt <- 2 * pt(-abs(t_obs), df = 9)
+null_t <- tibble(t = seq(-4, 4, length.out = 500), d = dt(t, df = 9))
+ggplot(null_t, aes(x = t, y = d)) +
+  geom_area(data = filter(null_t, t <= -abs(t_obs)), fill = red, alpha = 0.8) +
+  geom_area(data = filter(null_t, t >= abs(t_obs)), fill = red, alpha = 0.8) +
+  geom_line(linewidth = 0.9) +
+  geom_vline(xintercept = 0, colour = "grey50", linetype = 2) +
+  geom_vline(xintercept = t_obs, colour = red, linewidth = 1) +
+  geom_vline(xintercept = -t_obs, colour = red, linewidth = 0.6, linetype = 3) +
+  annotate("text", x = t_obs + 0.12, y = 0.34, hjust = 0, colour = red, size = 4.5,
+           label = paste0("t_obs = ", round(t_obs, 2))) +
+  annotate("text", x = -2.4, y = 0.08, colour = red, size = 4,
+           label = paste0("p-value/2\n= ", round(pval_rt / 2, 3))) +
+  annotate("text", x = 2.4, y = 0.08, colour = red, size = 4,
+           label = paste0("p-value/2\n= ", round(pval_rt / 2, 3))) +
+  labs(x = expression(t ~ "(test statistic under" ~ H[0] * ")"), y = "Density")
+```
+
+$t_{\text{obs}} =$ `{r} round(t_obs, 2)`, **p-value** $= 2 \cdot P(T \ge 1.50 \mid H_0) =$ `{r} round(pval_rt, 3)`. [R Psychologist](https://rpsychologist.com/pvalue/).
+
+## Critical region vs. p-value {style="font-size: 0.74em;"}
+Fix $\alpha$ **in advance** (e.g. $0.05$). Critical values for $t_9$ are $\pm t_{1-\alpha/2,\,9}$.
+
+```{r}
+#| fig-height: 2.2
+#| fig-width: 8.5
+t_crit <- qt(0.975, df = 9)
+ggplot(null_t, aes(x = t, y = d)) +
+  geom_area(data = filter(null_t, t <= -t_crit), fill = blue, alpha = 0.35) +
+  geom_area(data = filter(null_t, t >= t_crit), fill = blue, alpha = 0.35) +
+  geom_line(linewidth = 0.9) +
+  geom_vline(xintercept = c(-t_crit, t_crit), colour = blue, linetype = 2, linewidth = 0.8) +
+  geom_vline(xintercept = t_obs, colour = red, linewidth = 1) +
+  annotate("text", x = c(-t_crit - 0.1, t_crit + 0.1), y = 0.25,
+           hjust = c(1, 0), colour = blue, size = 4.2,
+           label = c(paste0("-t_crit = ", round(-t_crit, 2)),
+                     paste0("+t_crit = ", round(t_crit, 2)))) +
+  annotate("text", x = t_obs - 0.1, y = 0.35, hjust = 1, colour = red, size = 4.2,
+           label = paste0("t_obs = ", round(t_obs, 2))) +
+  annotate("text", x = c(-3.0, 3.0), y = 0.07, colour = blue, size = 3.8,
+           label = "α/2 = 0.025") +
+  labs(x = expression(t ~ "(null distribution" ~ t[9] * ")"), y = "Density")
+```
+
+```{r}
+#| echo: TRUE
+#| collapse: true
+qt(c(0.025, 0.975), df = 9)    # critical values
+2 * pt(-abs(t_obs), df = 9)    # two-sided p-value
+```
+
+Reject $H_0$ when $|t_{\text{obs}}|$ is past the critical value, the same as **p-value $< \alpha$**. Here $1.50 < 2.26$ (`0.167 > 0.05`), **do not reject $H_0$**.
+
+## Reading the R output {style="font-size: 0.74em;"}
+
+:::: {.columns}
+::: {.column width="56%"}
+```{r}
+#| echo: TRUE
+#| collapse: true
+res_one <- t.test(rt, mu = 500)
+res_one
+```
+:::
+::: {.column width="44%"}
+- `t` is $t_{\text{obs}} = 1.50$
+- `df` is $n - 1 = 9$ (sets the $t$-curve, always report it)
+- `p-value` is the two-sided tail probability
+- `alternative hypothesis` is $H_1$
+- `95 percent CI` is $\bar{x} \pm t_{0.975, 9} \cdot SE$
+- `sample estimates` is $\bar{x} = 523.6$
+:::
+::::
+
+. . .
+
+> **CI–test duality** (two-sided, level $\alpha$). The test rejects $H_0$ exactly when the $(1-\alpha)$ CI does **not** contain $\mu_0$.
+
+Here `500` is inside `[488.1, 559.1]` and p-value $= 0.167 > 0.05$. They always agree.
+
+## One-sided vs. two-sided tests {style="font-size: 0.74em;"}
+
+::: {.wide-table}
+| Type | Hypotheses | `alternative` | Rejection region (level $\alpha$) |
+|---|---|---|---|
+| Two-sided | $H_0: \mu = \mu_0$ vs. $H_1: \mu \neq \mu_0$ | `"two.sided"` *(default)* | $\|t_{\text{obs}}\| \ge t_{1-\alpha/2,\,df}$ |
+| Right-tailed | $H_0: \mu \le \mu_0$ vs. $H_1: \mu > \mu_0$ | `"greater"` | $t_{\text{obs}} \ge t_{1-\alpha,\,df}$ |
+| Left-tailed | $H_0: \mu \ge \mu_0$ vs. $H_1: \mu < \mu_0$ | `"less"` | $t_{\text{obs}} \le t_{\alpha,\,df}$ |
+:::
+
+```{r}
+#| fig-height: 2.15
+#| fig-width: 9.5
+t_two <- qt(0.975, df = 9)
+t_one <- qt(0.95, df = 9)
+sides <- bind_rows(
+  mutate(null_t, rej = abs(t) >= t_two,
+         type = "Two-sided (μ ≠ μ0)"),
+  mutate(null_t, rej = t >= t_one,
+         type = "Right-tailed (μ > μ0)"),
+  mutate(null_t, rej = t <= -t_one,
+         type = "Left-tailed (μ < μ0)")
+) |> mutate(type = fct_inorder(type))
+ann <- tibble(
+  type = factor(levels(sides$type), levels = levels(sides$type)),
+  x = c(0, t_one + 0.15, -t_one - 0.15),
+  y = c(0.11, 0.23, 0.23),
+  hjust = c(0.5, 0, 1),
+  label = c("α/2 = 0.025\neach tail (±2.26)", "α = 0.05\n(t ≥ 1.83)", "α = 0.05\n(t ≤ -1.83)")
+)
+ggplot(sides, aes(x = t, y = d)) +
+  geom_ribbon(aes(ymin = 0, ymax = ifelse(rej, d, 0)), fill = blue, alpha = 0.4) +
+  geom_line(linewidth = 0.8) +
+  geom_text(data = ann, aes(x = x, y = y, label = label, hjust = hjust),
+            colour = blue, size = 3.5) +
+  facet_wrap(~type) +
+  labs(x = expression(t ~ "(null distribution" ~ t[9] * ", α = 0.05)"), y = "Density")
+```
+
+Fix direction **before** seeing the data. When in doubt, **two-sided**.
+
+## Your turn, state the hypotheses {style="font-size: 0.8em;"}
+
+Write **$H_0$**, **$H_1$**, and `alternative`.
+
+1. Does caffeine change mean reaction time vs. 500 ms?
+2. Does training lower mean error rate below $0.20$?
+3. Does a group beat chance ($\pi = 0.5$) on a two-choice task?
+
+. . .
+
+1. $H_0: \mu = 500$ vs. $H_1: \mu \neq 500$ with `alternative = "two.sided"`
+2. $H_0: \mu \ge 0.20$ vs. $H_1: \mu < 0.20$ with `alternative = "less"`
+3. $H_0: \pi \le 0.5$ vs. $H_1: \pi > 0.5$ with `alternative = "greater"`
+
+# Decisions, errors and p-values {background="#9B0014"}
+
+## Type I error, Type II error and power {style="font-size: 0.8em;"}
+
+Fix $\alpha$ before testing. Reject $H_0$ if p-value $< \alpha$.
+
+| Truth \ Decision | Do not reject $H_0$ | Reject $H_0$ |
+|---|---|---|
+| **$H_0$ true** | Correct ($1 - \alpha$) | **Type I error**, false positive ($\alpha$) |
+| **$H_0$ false** | **Type II error**, false negative ($\beta$) | **Power** ($1 - \beta$) |
+
+- $\alpha = P(\text{reject } H_0 \mid H_0)$, usually $0.05$.
+- $\beta = P(\text{do not reject } H_0 \mid H_1)$, **power** $= 1 - \beta$.
+- Courtroom analogy, $H_0$ is innocent, Type I convicts the innocent.
+
+. . .
+
+- Say **do not reject $H_0$**, never *accept $H_0$*.
+- Power rises with **$n$**, **effect size**, and **$\alpha$**, and falls with **$\sigma$**.
+
+## What a p-value is (and is not) {style="font-size: 0.8em;"}
+
+$$\text{p-value} = P\bigl(\text{statistic as or more extreme than observed} \mid H_0\bigr)$$
+
+It is **not**
+
+- **Not** $P(H_0 \mid \text{data})$.
+- **Not** the probability of an error (nor is $1 - \text{p-value} = P(H_1 \mid \text{data})$).
+- **Not** effect size or importance. Large $n$ makes tiny effects "significant".
+- Large p-value (`> 0.05`) does **not** prove $H_0$ is true.
+
+## Multiple testing and good practice {style="font-size: 0.8em;"}
+
+From [ASA, 2016](https://doi.org/10.1080/00031305.2016.1154108)
+
+- **Multiple testing inflates false positives.** For $m$ independent true nulls at level $\alpha$
+  $$P(\text{at least one false positive}) = 1 - (1 - \alpha)^m$$
+  Let $m=20$ and $\alpha=0.05$.
+
+. . .
+
+  We get $1 - 0.95^{20} = 0.64$. When testing many outcomes, you need to *adjust* p-values (e.g. Bonferroni).
+
+- **Pre-specify** hypotheses, tests, exclusions, and $\alpha$ *before* looking at data.
+- **Report completely.** Estimate, CI, statistic, `df`, and exact p-value. Never just stars.
+
+# Comparing two means {background="#9B0014"}
+
+## Two independent groups (setup) {style="font-size: 0.72em;"}
+
+Session 5 groups (reaction times, ms).
+
+::: {.wide-table}
+| Step | Specification |
+|---|---|
+| **Hypotheses** | $H_0: \mu_1 = \mu_2$ vs. $H_1: \mu_1 \neq \mu_2$ |
+| **Test statistic** | a $t$ statistic for the gap between the two group means, $\bar{X}_1 - \bar{X}_2$ |
+:::
+
+R uses **Welch's $t$** by default, which stays valid even when the two groups have different spread. (An equal-spread version exists, `var.equal = TRUE`.)
+
+
+
+## Two independent groups (in R) {style="font-size: 0.74em;"}
+
+:::: {.columns}
+::: {.column width="50%"}
+```{r}
+#| echo: TRUE
+group_a <- c(612, 580, 655, 701, 590, 640, 622)
+group_b <- c(523, 488, 610, 455, 502, 547, 591, 470)
+two_groups <- tibble(
+  time = c(group_a, group_b),
+  group = rep(c("a", "b"), times = c(7, 8))
+)
+```
+:::
+::: {.column width="50%"}
+```{r}
+#| fig-height: 1.75
+#| fig-width: 4.5
+tg_means <- two_groups |> group_by(group) |> summarise(time = mean(time))
+ggplot(two_groups, aes(x = time, y = group)) +
+  geom_point(size = 3, alpha = 0.6) +
+  geom_point(data = tg_means, colour = red, shape = "|", size = 12) +
+  labs(x = "Reaction time (ms)", y = "Group",
+       caption = "Red bar shows the group mean")
+```
+:::
+::::
+
+Formula syntax `outcome ~ group` (same as `t.test(group_a, group_b)`).
+
+```{r}
+#| echo: TRUE
+#| collapse: true
+res_ind <- t.test(time ~ group, data = two_groups)
+res_ind
+```
+
+- Default is **Welch's $t$** (`var.equal = FALSE`).
+- $t($ `{r} round(res_ind$parameter, 1)` $) =$ `{r} round(res_ind$statistic, 2)`, p-value $=$ `{r} round(res_ind$p.value, 3)`, 95% CI [`{r} round(res_ind$conf.int[1], 1)`, `{r} round(res_ind$conf.int[2], 1)`] ms, so **reject $H_0$**.
+
+## Paired data (setup) {style="font-size: 0.8em;"}
+
+Same $n = 6$ people, before and after. Difference $D_i = X_{i,\text{after}} - X_{i,\text{before}}$.
+
+:::: {.columns}
+::: {.column width="58%"}
+| Step | Specification |
+|---|---|
+| **Hypotheses** | $H_0: \mu_D = 0$ vs. $H_1: \mu_D \neq 0$ |
+| **Test statistic** | $T = \dfrac{\bar{D}}{S_D / \sqrt{n}} \sim t_{n-1}$ under $H_0$ |
+
+*(One-sample $t$-test on $D_1, \dots, D_n$.)*
+
+```{r}
+#| echo: TRUE
+before <- c(523, 488, 610, 455, 502, 547)
+after  <- c(498, 470, 590, 447, 480, 525)
+after - before
+```
+:::
+::: {.column width="42%"}
+```{r}
+#| fig-height: 3.6
+#| fig-width: 4.2
+tibble(person = rep(1:6, 2), time = c(before, after),
+       when = factor(rep(c("before", "after"), each = 6),
+                     levels = c("before", "after"))) |>
+  ggplot(aes(x = when, y = time, group = person)) +
+  geom_line(colour = "grey45") +
+  geom_point(size = 2.6, colour = red) +
+  labs(x = NULL, y = "Reaction time (ms)")
+```
+:::
+::::
+
+## Paired data (in R) {style="font-size: 0.74em;"}
+
+```{r}
+#| echo: TRUE
+#| collapse: true
+res_pair <- t.test(after, before, paired = TRUE)
+res_pair
+```
+
+Same as `t.test(after - before)`. $\bar{d} =$ `{r} round(res_pair$estimate, 1)` ms (95% CI [`{r} round(res_pair$conf.int[1], 1)`, `{r} round(res_pair$conf.int[2], 1)`]), $t(5) =$ `{r} round(res_pair$statistic, 2)`, p-value $< 0.001$, so **reject $H_0$**.
+
+. . .
+
+Ignoring pairing gives p-value $=$ `{r} round(t.test(after, before)$p.value, 2)` (**wrong**). 
+# Counts and proportions {background="#9B0014"}
+
+## One and two proportions {style="font-size: 0.78em;"}
+
+- **One proportion** ($H_0: \pi = \pi_0$), `binom.test(k, n, p = pi0, alternative = ...)`.
+- **Two independent proportions** ($X_1 \sim \text{Bin}(n_1, \pi_1)$, $X_2 \sim \text{Bin}(n_2, \pi_2)$).
+
+::: {.wide-table}
+| Step | Specification |
+|---|---|
+| **Hypotheses** | $H_0: \pi_1 = \pi_2$ vs. $H_1: \pi_1 \neq \pi_2$ |
+:::
+
+`prop.test()` gives a large-sample p-value and CI for the difference in proportions.
+
+## Two proportions (example in R) {style="font-size: 0.7em;"}
+
+:::: {.columns}
+::: {.column width="38%"}
+```{r}
+#| fig-height: 2.4
+#| fig-width: 3.5
+tibble(group = c("Group 1", "Group 2"), yes = c(18, 9), n = c(60, 58),
+       prop = yes / n) |>
+  ggplot(aes(x = group, y = prop)) +
+  geom_col(fill = red, width = 0.55, alpha = 0.85) +
+  geom_text(aes(label = paste0(yes, "/", n, " (", round(100 * prop, 1), "%)")),
+            vjust = -0.5, size = 3.6) +
+  ylim(0, 0.42) +
+  labs(x = NULL, y = "Proportion answering 'yes'")
+```
+:::
+::: {.column width="62%"}
+```{r}
+#| echo: TRUE
+#| collapse: true
+yes <- c(18, 9)    # "yes" counts
+n   <- c(60, 58)   # group sizes
+prop.test(yes, n)
+```
+:::
+::::
+
+`X-squared` is the test statistic ($\chi^2(1) = 2.73$); bigger means the proportions are further apart. **p-value $= 0.098$**, 95% CI `[-0.02, 0.31]`, so **do not reject $H_0$** at $\alpha = 0.05$.
+
+## Chi-squared test of independence (setup) {style="font-size: 0.76em;"}
+
+A table of counts for two categorical variables (an $r \times c$ table).
+
+- $H_0$ the variables are **independent** vs. $H_1$ they are **associated**.
+- The statistic $\chi^2$ measures how far the observed counts fall from what independence predicts. A large $\chi^2$ is evidence of association.
+
+*(For small tables, `fisher.test()` is safer, beyond this course.)*
+
+```{r}
+#| fig-height: 2.5
+#| fig-width: 6.2
+penguins |>
+  drop_na(species, sex) |>
+  ggplot(aes(x = species, fill = sex)) +
+  geom_bar(position = "fill", width = 0.6) +
+  scale_fill_manual(values = c("grey60", red)) +
+  labs(x = NULL, y = "Proportion", fill = "Sex")
+```
+
+## Chi-squared test of independence (in R) {style="font-size: 0.74em;"}
+
+```{r}
+#| echo: TRUE
+#| collapse: true
+tab <- table(penguins$species, penguins$sex)
+res_chi <- chisq.test(tab)
+round(res_chi$expected)
+res_chi
+```
+
+$\chi^2(2) =$ `{r} round(res_chi$statistic, 2)`, p-value $=$ `{r} round(res_chi$p.value, 2)`, so **do not reject $H_0$**.
+
+# Effect size and power {background="#9B0014"}
+
+## Effect size (Cohen's $d$) {style="font-size: 0.74em;"}
+
+Mean difference in standard deviations.
+
+$$d = \frac{\bar{X}_1 - \bar{X}_2}{S_p} \quad (\text{two-sample}), \qquad d_z = \frac{\bar{D}}{S_D} \quad (\text{paired}), \qquad d = \frac{\bar{X} - \mu_0}{S} \quad (\text{one-sample})$$
+
+Here $S_p$ is the pooled standard deviation (the two groups' spreads combined).
+
+```{r}
+#| fig-height: 1.9
+#| fig-width: 8
+crossing(d = c(0.2, 0.5, 0.8), x = seq(-3.5, 4.5, 0.02)) |>
+  mutate(`group 1` = dnorm(x), `group 2` = dnorm(x, mean = d),
+         d = paste("d =", d)) |>
+  pivot_longer(c(`group 1`, `group 2`), names_to = "group", values_to = "density") |>
+  ggplot(aes(x = x, y = density, colour = group)) +
+  geom_line(linewidth = 1) +
+  facet_wrap(~d) +
+  scale_colour_manual(values = c("grey40", red)) +
+  labs(x = "Score (SD units)", y = NULL, colour = NULL) +
+  theme(axis.text.y = element_blank(), legend.position = "bottom")
+```
+
+:::: {.columns}
+::: {.column width="42%"}
+Benchmarks **0.2** small, **0.5** medium, **0.8** large.
+
+[R Psychologist, Cohen's d](https://rpsychologist.com/cohend/)
+:::
+::: {.column width="58%"}
+```{r}
+#| echo: TRUE
+#| collapse: true
+n1 <- length(group_a)
+n2 <- length(group_b)
+s_p <- sqrt(((n1 - 1) * var(group_a) +
+             (n2 - 1) * var(group_b)) / (n1 + n2 - 2))
+d_ab <- (mean(group_a) - mean(group_b)) / s_p
+d_ab    # Cohen's d for two_groups
+```
+:::
+::::
+
+## Power and sample size planning {style="font-size: 0.74em;"}
+
+Fix any three of $\alpha$, power ($1 - \beta$), $d$ (`delta`), and $n$ per group to solve for the fourth.
+
+:::: {.columns}
+::: {.column width="52%"}
+```{r}
+#| fig-height: 2.55
+#| fig-width: 4.8
+crossing(n = 5:120, d = c(0.2, 0.5, 0.8)) |>
+  mutate(power = map2_dbl(n, d, \(n, d) power.t.test(n = n, delta = d)$power),
+         d = paste("d =", d)) |>
+  ggplot(aes(x = n, y = power, colour = d)) +
+  geom_line(linewidth = 1) +
+  geom_hline(yintercept = 0.80, linetype = 2, colour = "grey40") +
+  scale_colour_manual(values = c("grey55", blue, red)) +
+  labs(x = "n per group", y = "Power (1 − β)", colour = "Effect size") +
+  theme(legend.position = "bottom")
+```
+:::
+::: {.column width="48%"}
+```{r}
+#| echo: TRUE
+#| collapse: true
+# Defaults are two.sample, two.sided,
+#              sig.level = 0.05, sd = 1
+power.t.test(delta = 0.5, power = 0.80)$n
+ceiling(power.t.test(delta = 0.5,
+                     power = 0.80)$n)
+power.t.test(n = 30, delta = 0.5)$power
+```
+
+Round **up** to **64 per group** ($N = 128$) for 80% power at $d = 0.5$.
+:::
+::::
+
+Complex designs? **Simulate** under $H_1$. [R Psychologist, power](https://rpsychologist.com/d3/NHST/).
+
+# Assumptions and alternatives {background="#9B0014"}
+
+## What the $t$-test assumes {style="font-size: 0.7em;"}
+
+| Assumption | One-sample | Two independent groups | Paired |
+|---|---|---|---|
+| **Independence** | independent units | independent within & between | independent *pairs* |
+| **Normality** *(or large $n$, Central Limit Theorem)* | $X_i$ normal | normal within *each* group | differences $D_i$ normal |
+| **Equal variances** | not required | equal-spread version only (Welch relaxes it) | not required |
+
+**Q-Q plot** (data vs. theoretical normal quantiles, normal lies on the line).
+
+```{r}
+#| fig-height: 1.75
+#| fig-width: 8.5
+set.seed(1)
+qq_df <- bind_rows(
+  tibble(value = drop_na(filter(penguins, species == "Gentoo"), bill_len)$bill_len,
+         case = "Nearly normal (Gentoo bill length)"),
+  tibble(value = rexp(120, rate = 1),
+         case = "Right-skewed (exponential)")
+)
+ggplot(qq_df, aes(sample = value)) +
+  geom_qq(alpha = 0.6) +
+  geom_qq_line(colour = red) +
+  facet_wrap(~case, scales = "free_y") +
+  labs(x = "Theoretical normal quantiles", y = "Sample quantiles")
+```
+
+*(`shapiro.test()` has low power at small $n$ and flags trivial deviations at large $n$. Check the plot first.)*
+
+## When normality fails (transforms) {style="font-size: 0.76em;"}
+
+- **Transform**, e.g. `log()` for right-skewed positive data (pick *before* testing).
+- If that doesn't help, **rank-based (non-parametric) tests** are an option. See the [cheat sheet](https://lindeloev.github.io/tests-as-linear/linear_tests_cheat_sheet.pdf) for the code.
+
+## And independence? {style="font-size: 0.8em;"}
+
+Nothing fixes **dependent data** (pseudoreplication)
+
+- 10 trials per person treated as $10n$,
+- both eyes or hemispheres of one person,
+- multiple cells from one animal.
+
+Treating them as independent inflates false positives.
+
+. . .
+
+Here, **one summary per unit** or a **paired** test. Beyond this course, **mixed models** (`lme4`, [Yu et al., 2022](https://doi.org/10.1016/j.neuron.2021.10.030)).
+
+# Reporting and summary {background="#9B0014"}
+
+## Reporting a test {style="font-size: 0.8em;"}
+
+Report **estimate**, **CI**, **statistic**, **`df`**, **exact p-value** (`< 0.001` if tiny), and **$n$**.
+
+> Group A was slower than group B (mean diff. = `{r} round(mean(group_a) - mean(group_b), 1)` ms, 95% CI [`{r} round(res_ind$conf.int[1], 1)`, `{r} round(res_ind$conf.int[2], 1)`], Welch's $t$(`{r} round(res_ind$parameter, 1)`) = `{r} round(res_ind$statistic, 2)`, p-value = `{r} round(res_ind$p.value, 3)`, $d$ = `{r} round(d_ab, 2)`, $n_A = 7$, $n_B = 8$).
+
+> Species and sex were not associated ($\chi^2$(`{r} res_chi$parameter`, $N$ = `{r} sum(tab)`) = `{r} round(res_chi$statistic, 2)`, p-value = `{r} round(res_chi$p.value, 2)`).
+
+- Never report only p-values or stars (`*`, `**`).
+- Say *do not reject $H_0$*, never *proves no effect*.
+
+## Choosing a test {style="font-size: 0.6em;"}
+
+| Question | $H_0$ | Statistic (null dist.) | R function |
+|---|---|---|---|
+| One mean vs. $\mu_0$ | $\mu = \mu_0$ | $T \sim t_{n-1}$ | `t.test(x, mu = ...)` |
+| Two independent groups | $\mu_1 = \mu_2$ | Welch $T \sim t_{df}$ | `t.test(y ~ g, data = ...)` |
+| Paired (same units) | $\mu_D = 0$ | $T \sim t_{n-1}$ | `t.test(x, y, paired = TRUE)` |
+| One proportion | $\pi = \pi_0$ | $K \sim \text{Bin}(n, \pi_0)$ | `binom.test(k, n, p = ...)` |
+| Two proportions | $\pi_1 = \pi_2$ | $\chi^2_1$ | `prop.test(x, n)` |
+| $r \times c$ table | independence | $\chi^2_{(r-1)(c-1)}$ | `chisq.test(table(x, y))` |
+
+ANOVA and linear models come in **session 7**. Non-parametric and small-sample tests (`wilcox.test`, `fisher.test`) are on the one-page [cheat sheet](https://lindeloev.github.io/tests-as-linear/linear_tests_cheat_sheet.pdf).
+
+**Workflow**. State $H_0$/$H_1$ and $\alpha$, plot, check assumptions, test, report.
+
+# Hands-on {background="#9B0014"}
+
+## Practice
+
+- Connect to [https://giuseppealfonzetti.github.io/s4ns-A/](https://giuseppealfonzetti.github.io/s4ns-A/)
+- Click on the "Exercises" link for today's class.

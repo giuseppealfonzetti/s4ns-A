@@ -56,3 +56,8 @@ $presentation-heading-color: $theme-red !default;
 .reveal .small-table table {
   font-size: 0.6em;
 }
+
+// opt-in: stretch a short table to the full slide width
+.reveal .wide-table table {
+  width: 100%;
+}

@@ -1,0 +1,163 @@
+---
+title: "Session 5: Solutions"
+subtitle: "Estimation and confidence intervals"
+format:
+  html:
+    toc: true
+---
+
+## Setup: the script
+
+```{r}
+#| message: false
+library(tidyverse)
+library(here)
+set.seed(2026)
+trial <- read_rds(here("data", "trial.rds"))
+base <- filter(trial, occasion == 0)
+```
+
+Your random numbers can differ from these if you ran lines in a different order: the conclusions are the same.
+
+# Part 1: A CI for a mean
+
+## 1. Happiness before the week
+
+```{r}
+x <- base$happiness
+n <- length(x)
+se <- sd(x) / sqrt(n)
+c(n = n, mean = mean(x), sd = sd(x), se = se)
+
+mean(x) + c(-1, 1) * 1.96 * se
+t.test(x)$conf.int
+```
+
+Mean happiness is `{r} round(mean(x), 1)`, with 95% CI from `{r} round(t.test(x)$conf.int[1], 1)` to `{r} round(t.test(x)$conf.int[2], 1)`. The `t.test()` interval is a bit wider: the SD is estimated from the data, so the multiplier is a little above 1.96. With `{r} n` people it is almost 1.96, so the difference is tiny.
+
+## 2. More or less confidence
+
+```{r}
+t.test(x, conf.level = 0.90)$conf.int
+t.test(x, conf.level = 0.99)$conf.int
+```
+
+The 99% interval is the widest: to be more sure of catching the true mean, we need a bigger ring.
+
+## 3. A small study
+
+```{r}
+mu <- mean(base$happiness)
+small <- sample(base$happiness, 12, replace = TRUE)
+ci_small <- t.test(small)$conf.int
+ci_small
+ci_all <- t.test(x)$conf.int
+c(small = ci_small[2] - ci_small[1], all = ci_all[2] - ci_all[1])
+mu
+```
+
+With 12 people the interval is `{r} round(ci_small[2] - ci_small[1], 1)` points wide, against `{r} round(ci_all[2] - ci_all[1], 1)` with 295: about `{r} round((ci_small[2] - ci_small[1]) / (ci_all[2] - ci_all[1]))` times wider. Fewer people, and a larger multiplier. Whether it contains `mu`, `{r} round(mu, 1)`, depends on your sample: about 95% of small intervals do (see exercise 4).
+
+## 4. Does 95% mean 95%?
+
+```{r}
+covers <- function() {
+  small <- sample(base$happiness, 12, replace = TRUE)
+  ci <- t.test(small)$conf.int
+  ci[1] <= mu & ci[2] >= mu
+}
+covers()
+covers()
+results <- replicate(1000, covers())
+mean(results)
+```
+
+`{r} round(100 * mean(results))`% of the 1000 rings catch the peg `mu`: close to 95%. Each single ring caught it or not: the 95% describes the method.
+
+# Part 2: A proportion
+
+## 5. Possible depression
+
+```{r}
+k <- sum(base$depression >= 16)
+p_hat <- k / n
+c(k = k, p_hat = p_hat)
+ci_p <- binom.test(k, n)$conf.int
+ci_p
+```
+
+`{r} k` of `{r} n` people, `{r} round(100 * p_hat)`%, score 16 or more. Among people like these, the proportion is plausibly between `{r} round(100 * ci_p[1])`% and `{r} round(100 * ci_p[2])`%.
+
+## 6. A small count
+
+```{r}
+2 / 25
+ci_25 <- binom.test(2, 25)$conf.int
+ci_25
+c(small = ci_25[2] - ci_25[1], exercise5 = ci_p[2] - ci_p[1])
+```
+
+The estimate is 8%, but the 95% CI goes from `{r} round(100 * ci_25[1])`% to `{r} round(100 * ci_25[2])`%: `{r} round(100 * (ci_25[2] - ci_25[1]))` percentage points wide, against `{r} round(100 * (ci_p[2] - ci_p[1]))` in exercise 5. With 25 people instead of `{r} n`, we know much less.
+
+# Part 3: Two groups
+
+## 7. Women and men
+
+```{r}
+women <- base$happiness[base$sex == "female"]
+men <- base$happiness[base$sex == "male"]
+c(women = mean(women), men = mean(men), difference = mean(women) - mean(men))
+ci_sex <- t.test(women, men)$conf.int
+ci_sex
+c(women = length(women), men = length(men))
+ci_women <- t.test(women)$conf.int
+ci_men <- t.test(men)$conf.int
+c(women = ci_women[2] - ci_women[1], men = ci_men[2] - ci_men[1],
+  difference = ci_sex[2] - ci_sex[1])
+```
+
+Women score `{r} round(mean(men) - mean(women), 1)` points lower on average, a small difference. The CI, `{r} round(ci_sex[1], 1)` to `{r} round(ci_sex[2], 1)`, contains 0: no clear difference between women and men.
+
+With only `{r} length(men)` men, against `{r} length(women)` women, the mean of the men is imprecise: its interval is `{r} round(ci_men[2] - ci_men[1], 1)` points wide, against `{r} round(ci_women[2] - ci_women[1], 1)` for the women. The interval for the difference carries this imprecision: `{r} round(ci_sex[2] - ci_sex[1], 1)` points wide.
+
+## 8. Did happiness change after the week?
+
+```{r}
+wide <- trial |>
+  filter(occasion %in% c(0, 1)) |>
+  select(id, occasion, happiness) |>
+  pivot_wider(names_from = occasion, values_from = happiness, names_prefix = "occ") |>
+  drop_na()
+nrow(wide)
+
+change <- wide$occ1 - wide$occ0
+mean(change)
+ci_paired <- t.test(change)$conf.int
+ci_paired
+ci_indep <- t.test(wide$occ1, wide$occ0)$conf.int
+ci_indep
+```
+
+`{r} nrow(wide)` people have both scores. Happiness rose by `{r} round(mean(change), 1)` points on average, with 95% CI `{r} round(ci_paired[1], 1)` to `{r} round(ci_paired[2], 1)`: it does not contain 0.
+
+As two groups, the large differences between people blur the change within each person: the interval is `{r} round(ci_indep[2] - ci_indep[1], 1)` points wide against `{r} round(ci_paired[2] - ci_paired[1], 1)`, more than twice as wide, and only just excludes 0. Pairing compares each person with themselves.
+
+# Part 4: Many values per person
+
+## 9. All the rows
+
+```{r}
+nrow(trial)
+n_distinct(trial$id)
+
+ci_rows <- t.test(trial$happiness)$conf.int
+ci_rows
+ci_rows[2] - ci_rows[1]
+
+per_person <- trial |> group_by(id) |> summarise(happiness = mean(happiness))
+ci_people <- t.test(per_person$happiness)$conf.int
+ci_people
+ci_people[2] - ci_people[1]
+```
+
+`trial` has `{r} nrow(trial)` rows but only `{r} n_distinct(trial$id)` people. With all the rows, the interval is `{r} round(ci_rows[2] - ci_rows[1], 1)` points wide; with one value per person, `{r} round(ci_people[2] - ci_people[1], 1)`. The rows of the same person are alike, so they carry less information than `{r} nrow(trial)` different people: using all the rows makes us too sure.
